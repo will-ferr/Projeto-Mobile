@@ -2,10 +2,12 @@
 // `ng build` replaces `environment.ts` with `environment.prod.ts`.
 // The list of file replacements can be found in `angular.json`.
 
+import { SUPABASE_KEY, SUPABASE_URL } from './supabase-credentials';
+
 export const environment = {
   production: false,
-  supabaseUrl: 'https://YOUR_PROJECT_REF.supabase.co',
-  supabaseKey: 'YOUR_SUPABASE_ANON_KEY'
+  supabaseUrl: SUPABASE_URL,
+  supabaseKey: SUPABASE_KEY
 };
 
 /*

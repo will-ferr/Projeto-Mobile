@@ -1,5 +1,7 @@
+import { SUPABASE_KEY, SUPABASE_URL } from './supabase-credentials';
+
 export const environment = {
   production: true,
-  supabaseUrl: 'https://YOUR_PROJECT_REF.supabase.co',
-  supabaseKey: 'YOUR_SUPABASE_ANON_KEY'
+  supabaseUrl: SUPABASE_URL,
+  supabaseKey: SUPABASE_KEY
 };
