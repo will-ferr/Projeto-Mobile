@@ -1,0 +1,109 @@
+.page-content {
+  padding: 16px;
+}
+
+.current-plan-card {
+  --background: var(--ion-color-step-100);
+  border-radius: 16px;
+  box-shadow: none;
+  margin: 0 0 16px;
+}
+
+.current-plan-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 20px;
+
+  .label {
+    color: var(--ion-color-medium);
+    margin: 0 0 4px;
+    font-size: 13px;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+  }
+}
+
+.progress-row {
+  margin-bottom: 16px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--ion-color-medium);
+  margin-bottom: 8px;
+}
+
+ion-progress-bar {
+  border-radius: 4px;
+  height: 6px;
+}
+
+.plan-card {
+  --background: var(--ion-color-step-100);
+  border-radius: 16px;
+  box-shadow: none;
+  margin: 0 0 16px;
+  border: 1px solid transparent;
+
+  &.highlighted {
+    border-color: var(--ion-color-primary);
+  }
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+}
+
+.price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 16px;
+
+  .price-old {
+    text-decoration: line-through;
+    color: var(--ion-color-medium);
+    font-size: 13px;
+  }
+
+  .price-new {
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  .price-suffix {
+    color: var(--ion-color-medium);
+    font-size: 13px;
+  }
+}
+
+.feature-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 14px;
+
+    ion-icon {
+      font-size: 16px;
+    }
+  }
+}

@@ -1,0 +1,106 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Criar Mídia</ion-title>
+    <ion-buttons slot="end">
+      <ion-button>
+        <ion-icon slot="icon-only" name="moon-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="page-content">
+    <div class="steps-progress">
+      <div class="step-bar" [class.active]="etapa >= 1"></div>
+      <div class="step-bar" [class.active]="etapa >= 2"></div>
+      <div class="step-bar" [class.active]="etapa >= 3"></div>
+      <div class="step-bar" [class.active]="etapa >= 4"></div>
+    </div>
+    <div class="steps-labels">
+      <span [class.active]="etapa === 1">1. Enviar foto</span>
+      <span [class.active]="etapa === 2">2. Formato e estilo</span>
+      <span [class.active]="etapa === 3">3. Pré-visualização</span>
+      <span [class.active]="etapa === 4">4. Resultado</span>
+    </div>
+
+    <!-- Etapa 1 -->
+    <div *ngIf="etapa === 1" class="step-card">
+      <label class="upload-zone" for="input-foto">
+        <ion-icon name="cloud-upload-outline"></ion-icon>
+        <ng-container *ngIf="!previewUrl">
+          <p class="upload-title">Arraste fotos do produto ou toque aqui</p>
+          <p class="upload-subtitle">PNG ou JPG até 10MB (até 10 fotos)</p>
+        </ng-container>
+        <img *ngIf="previewUrl" [src]="previewUrl" class="upload-preview" alt="Prévia do produto" />
+      </label>
+      <input id="input-foto" type="file" accept="image/png,image/jpeg" hidden (change)="onArquivoSelecionado($event)" />
+
+      <p class="optional-label">foto opcional</p>
+
+      <ion-item lines="none" class="checkbox-item">
+        <ion-checkbox slot="start" [(ngModel)]="removerFundo"></ion-checkbox>
+        <ion-label>Remover fundo automaticamente com IA</ion-label>
+      </ion-item>
+    </div>
+
+    <!-- Etapa 2 -->
+    <div *ngIf="etapa === 2" class="step-card">
+      <h3>Formato</h3>
+      <div class="option-grid">
+        <div *ngFor="let f of formatos" class="option-tile" [class.selected]="formato === f.valor" (click)="formato = f.valor">
+          <ion-icon [name]="f.icone"></ion-icon>
+          <span>{{ f.nome }}</span>
+        </div>
+      </div>
+
+      <h3>Estilo</h3>
+      <ion-radio-group [(ngModel)]="estilo">
+        <ion-item lines="full" class="checkbox-item" *ngFor="let e of estilos">
+          <ion-radio slot="start" [value]="e.valor"></ion-radio>
+          <ion-label>{{ e.nome }}</ion-label>
+        </ion-item>
+      </ion-radio-group>
+    </div>
+
+    <!-- Etapa 3 -->
+    <div *ngIf="etapa === 3" class="step-card">
+      <h3>Pré-visualização</h3>
+      <img *ngIf="previewUrl" [src]="previewUrl" class="preview-final" alt="Pré-visualização" />
+      <ion-list lines="full" class="summary-list">
+        <ion-item>
+          <ion-label>Formato</ion-label>
+          <ion-note slot="end">{{ formato }}</ion-note>
+        </ion-item>
+        <ion-item>
+          <ion-label>Estilo</ion-label>
+          <ion-note slot="end">{{ estilo }}</ion-note>
+        </ion-item>
+        <ion-item>
+          <ion-label>Remover fundo</ion-label>
+          <ion-note slot="end">{{ removerFundo ? 'Sim' : 'Não' }}</ion-note>
+        </ion-item>
+      </ion-list>
+    </div>
+
+    <!-- Etapa 4 -->
+    <div *ngIf="etapa === 4" class="step-card result-card">
+      <div *ngIf="gerando" class="result-loading">
+        <ion-spinner name="crescent"></ion-spinner>
+        <p>Gerando sua mídia...</p>
+      </div>
+      <div *ngIf="!gerando && urlResultado" class="result-success">
+        <ion-icon name="checkmark-circle" color="success"></ion-icon>
+        <h3>Mídia gerada com sucesso!</h3>
+        <img [src]="urlResultado" alt="Resultado gerado" />
+        <ion-button expand="block" (click)="irParaGaleria()">Ver na galeria</ion-button>
+        <ion-button expand="block" fill="clear" (click)="recomecar()">Criar outra mídia</ion-button>
+      </div>
+    </div>
+
+    <div class="step-actions" *ngIf="etapa < 4">
+      <ion-button fill="clear" (click)="voltar()" [disabled]="etapa === 1">Voltar</ion-button>
+      <ion-button (click)="avancar()">Continuar</ion-button>
+    </div>
+  </div>
+</ion-content>

@@ -1,0 +1,54 @@
+.login-content {
+  --background: var(--ion-color-background);
+}
+
+.login-wrapper {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.login-brand {
+  text-align: center;
+  margin-bottom: 32px;
+
+  .login-brand-icon {
+    font-size: 48px;
+    color: var(--ion-color-primary);
+  }
+
+  h1 {
+    margin: 8px 0 4px;
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  p {
+    color: var(--ion-color-medium);
+    margin: 0;
+  }
+}
+
+.login-form {
+  h2 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+}
+
+.login-item {
+  --background: var(--ion-color-step-100);
+  --border-radius: 12px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+}
+
+.login-submit {
+  margin-top: 8px;
+  --border-radius: 24px;
+  font-weight: 600;
+}

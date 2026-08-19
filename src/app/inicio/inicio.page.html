@@ -1,0 +1,104 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Início</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/tabs/configuracoes">
+        <ion-icon slot="icon-only" name="moon-outline"></ion-icon>
+      </ion-button>
+      <ion-avatar class="header-avatar" routerLink="/tabs/configuracoes">
+        {{ inicial }}
+      </ion-avatar>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="carregarDados(); $event.target.complete()">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="page-content">
+    <div class="hero-banner">
+      <h2>Pronto para vender mais hoje?</h2>
+      <p>Envie a foto do produto e gere banner, carrossel ou vídeo em segundos.</p>
+      <ion-button class="hero-cta" (click)="irParaCriar()">
+        <ion-icon slot="start" name="add"></ion-icon>
+        Criar Novo Anúncio Agora
+      </ion-button>
+    </div>
+
+    <ion-card class="stat-card">
+      <ion-card-content>
+        <p class="stat-label">Posts criados no mês</p>
+        <h1 class="stat-value">{{ postsCriadosNoMes }}</h1>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="stat-card">
+      <ion-card-content>
+        <p class="stat-label">Agendamentos programados</p>
+        <h1 class="stat-value">{{ agendamentosProgramados }}</h1>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="stat-card">
+      <ion-card-content>
+        <p class="stat-label">Créditos de imagem disponíveis</p>
+        <h1 class="stat-value">{{ creditosImagem }}</h1>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="section-card">
+      <ion-card-content>
+        <div class="section-header">
+          <h3>Próximos agendamentos</h3>
+          <a (click)="irParaAgendamentos()">ver tudo</a>
+        </div>
+
+        <div *ngIf="proximosAgendamentos.length === 0" class="empty-text">
+          Você ainda não tem posts agendados. Conecte suas redes para publicar no piloto automático.
+        </div>
+
+        <ion-list *ngIf="proximosAgendamentos.length > 0" lines="none">
+          <ion-item *ngFor="let agendamento of proximosAgendamentos">
+            <ion-icon slot="start" name="calendar-outline"></ion-icon>
+            <ion-label>
+              <h4>{{ agendamento.rede_social }}</h4>
+              <p>{{ agendamento.data_agendamento | date: 'dd/MM/yyyy HH:mm' }}</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+
+        <ion-list class="rede-list" lines="none">
+          <ion-item *ngFor="let item of redesSociais" button [detail]="false" (click)="conectarRede(item.rede)">
+            <ion-icon slot="start" [name]="item.icone"></ion-icon>
+            <ion-label>{{ redeEstaConectada(item.rede) ? item.nome : 'Conectar ' + item.nome }}</ion-label>
+            <ion-icon slot="end" [name]="redeEstaConectada(item.rede) ? 'checkmark-circle' : 'add'"></ion-icon>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="section-card">
+      <ion-card-content>
+        <div class="section-header">
+          <h3>Minhas criações recentes</h3>
+          <a routerLink="/tabs/minha">galeria</a>
+        </div>
+
+        <div *ngIf="criacoesRecentes.length === 0" class="empty-state">
+          <ion-icon name="sparkles-outline"></ion-icon>
+          <p>Nenhuma criação por aqui ainda. Comece pelo seu primeiro anúncio.</p>
+          <ion-button (click)="irParaCriar()">
+            <ion-icon slot="start" name="add"></ion-icon>
+            Criar
+          </ion-button>
+        </div>
+
+        <div *ngIf="criacoesRecentes.length > 0" class="thumb-grid">
+          <img *ngFor="let post of criacoesRecentes" [src]="post.image_url" [alt]="post.titulo" />
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+</ion-content>

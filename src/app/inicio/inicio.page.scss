@@ -1,0 +1,141 @@
+.header-avatar {
+  width: 32px;
+  height: 32px;
+  background: var(--ion-color-step-150);
+  color: var(--ion-text-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  margin-right: 8px;
+  cursor: pointer;
+}
+
+.page-content {
+  padding: 16px;
+}
+
+.hero-banner {
+  background: linear-gradient(135deg, var(--ion-color-primary), var(--ion-color-primary-shade));
+  border-radius: 20px;
+  padding: 24px 20px;
+  color: #fff;
+  margin-bottom: 16px;
+
+  h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 12px;
+  }
+
+  p {
+    margin: 0 0 20px;
+    opacity: 0.9;
+    line-height: 1.4;
+  }
+}
+
+.hero-cta {
+  --background: rgba(0, 0, 0, 0.35);
+  --background-hover: rgba(0, 0, 0, 0.45);
+  --border-radius: 24px;
+  --box-shadow: none;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.stat-card {
+  --background: var(--ion-color-step-100);
+  border-radius: 16px;
+  margin: 0 0 16px;
+  box-shadow: none;
+}
+
+.stat-label {
+  color: var(--ion-color-medium);
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.stat-value {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.section-card {
+  --background: var(--ion-color-step-100);
+  border-radius: 16px;
+  margin: 0 0 16px;
+  box-shadow: none;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  a {
+    color: var(--ion-color-primary);
+    font-size: 14px;
+    cursor: pointer;
+  }
+}
+
+.empty-text {
+  color: var(--ion-color-medium);
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+
+.rede-list {
+  background: transparent;
+
+  ion-item {
+    --background: var(--ion-color-step-150);
+    --border-radius: 24px;
+    margin-bottom: 8px;
+    border-radius: 24px;
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 24px 8px;
+
+  ion-icon {
+    font-size: 32px;
+    color: var(--ion-color-primary);
+    margin-bottom: 8px;
+  }
+
+  p {
+    color: var(--ion-color-medium);
+    margin: 0 0 16px;
+  }
+}
+
+.thumb-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+
+  img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+}

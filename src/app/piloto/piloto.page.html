@@ -1,0 +1,71 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Piloto Automático</ion-title>
+    <ion-buttons slot="end">
+      <ion-button>
+        <ion-icon slot="icon-only" name="moon-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="page-content">
+    <ion-segment [(ngModel)]="segmento" class="segment">
+      <ion-segment-button value="contas">
+        <ion-label>Contas conectadas</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="calendario">
+        <ion-label>Calendário</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+
+    <ion-button expand="block" class="new-schedule-btn" (click)="novoAgendamento()">
+      <ion-icon slot="start" name="add-outline"></ion-icon>
+      Novo agendamento
+    </ion-button>
+
+    <div *ngIf="segmento === 'contas'">
+      <p class="plan-note">Seu plano permite 1 conta por rede. Faça upgrade para o Pro Max e gerencie múltiplas contas.</p>
+
+      <ion-card class="rede-card" *ngFor="let config of redes">
+        <ion-card-content>
+          <div class="rede-row">
+            <div class="rede-info">
+              <ion-icon [name]="config.icone"></ion-icon>
+              <span class="rede-nome">{{ config.nome }}</span>
+            </div>
+            <ion-button *ngIf="!redeEstaConectada(config.rede)" size="small" (click)="conectar(config)">
+              <ion-icon slot="start" name="add"></ion-icon>
+              Conectar
+            </ion-button>
+            <ion-badge *ngIf="redeEstaConectada(config.rede)" color="success">Conectado</ion-badge>
+          </div>
+          <p class="rede-status">
+            {{ redeEstaConectada(config.rede) ? 'conta conectada' : 'não conectado — login com ' + config.provedorLogin + ' ainda não configurado' }}
+          </p>
+        </ion-card-content>
+      </ion-card>
+    </div>
+
+    <div *ngIf="segmento === 'calendario'">
+      <div *ngIf="agendamentos.length === 0" class="empty-state">
+        <ion-icon name="calendar-outline"></ion-icon>
+        <p>Você ainda não tem posts agendados. Conecte suas redes para publicar no piloto automático.</p>
+      </div>
+
+      <ion-list *ngIf="agendamentos.length > 0" lines="full">
+        <ion-item *ngFor="let agendamento of agendamentos">
+          <ion-icon slot="start" name="calendar-outline"></ion-icon>
+          <ion-label>
+            <h4>{{ agendamento.rede_social }}</h4>
+            <p>{{ agendamento.data_agendamento | date: 'dd/MM/yyyy HH:mm' }}</p>
+          </ion-label>
+          <ion-badge slot="end" [color]="agendamento.status === 'publicado' ? 'success' : agendamento.status === 'erro' ? 'danger' : 'warning'">
+            {{ agendamento.status }}
+          </ion-badge>
+        </ion-item>
+      </ion-list>
+    </div>
+  </div>
+</ion-content>

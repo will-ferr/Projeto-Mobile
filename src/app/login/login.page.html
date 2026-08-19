@@ -1,0 +1,31 @@
+<ion-content class="ion-padding login-content">
+  <div class="login-wrapper">
+    <div class="login-brand">
+      <ion-icon name="flash" class="login-brand-icon"></ion-icon>
+      <h1>insolit.ai</h1>
+      <p>Crie anúncios em segundos com IA</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="enviar()" class="login-form">
+      <h2>{{ modoCadastro ? 'Criar conta' : 'Entrar' }}</h2>
+
+      <ion-item lines="full" class="login-item">
+        <ion-label position="stacked">E-mail</ion-label>
+        <ion-input type="email" formControlName="email" placeholder="seu@email.com" autocomplete="email"></ion-input>
+      </ion-item>
+
+      <ion-item lines="full" class="login-item">
+        <ion-label position="stacked">Senha</ion-label>
+        <ion-input type="password" formControlName="password" placeholder="••••••••" autocomplete="current-password"></ion-input>
+      </ion-item>
+
+      <ion-button expand="block" type="submit" class="login-submit" [disabled]="form.invalid">
+        {{ modoCadastro ? 'Cadastrar' : 'Entrar' }}
+      </ion-button>
+
+      <ion-button expand="block" fill="clear" type="button" (click)="alternarModo()">
+        {{ modoCadastro ? 'Já tenho uma conta' : 'Criar nova conta' }}
+      </ion-button>
+    </form>
+  </div>
+</ion-content>

@@ -1,0 +1,126 @@
+// For information on how to create your own theme, please refer to:
+// https://ionicframework.com/docs/theming/
+
+:root {
+  --ion-color-primary: #3b82f6;
+  --ion-color-primary-rgb: 59, 130, 246;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #3472d8;
+  --ion-color-primary-tint: #4f8ff7;
+
+  --ion-color-secondary: #6366f1;
+  --ion-color-secondary-rgb: 99, 102, 241;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #5759d4;
+  --ion-color-secondary-tint: #7375f2;
+
+  --ion-color-tertiary: #8b5cf6;
+  --ion-color-tertiary-rgb: 139, 92, 246;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #7a51d8;
+  --ion-color-tertiary-tint: #976cf7;
+
+  --ion-color-success: #2dd36f;
+  --ion-color-success-rgb: 45, 211, 111;
+  --ion-color-success-contrast: #000000;
+  --ion-color-success-contrast-rgb: 0, 0, 0;
+  --ion-color-success-shade: #28ba62;
+  --ion-color-success-tint: #42d77d;
+
+  --ion-color-warning: #ffc409;
+  --ion-color-warning-rgb: 255, 196, 9;
+  --ion-color-warning-contrast: #000000;
+  --ion-color-warning-contrast-rgb: 0, 0, 0;
+  --ion-color-warning-shade: #e0ac08;
+  --ion-color-warning-tint: #ffca22;
+
+  --ion-color-danger: #f04141;
+  --ion-color-danger-rgb: 240, 65, 65;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #d33939;
+  --ion-color-danger-tint: #f25454;
+
+  --ion-color-medium: #8b8d98;
+  --ion-color-medium-rgb: 139, 141, 152;
+  --ion-color-medium-contrast: #000000;
+  --ion-color-medium-contrast-rgb: 0, 0, 0;
+  --ion-color-medium-shade: #7a7c86;
+  --ion-color-medium-tint: #97989f;
+
+  --ion-color-light: #1c1c1e;
+  --ion-color-light-rgb: 28, 28, 30;
+  --ion-color-light-contrast: #ffffff;
+  --ion-color-light-contrast-rgb: 255, 255, 255;
+  --ion-color-light-shade: #19191a;
+  --ion-color-light-tint: #333335;
+}
+
+/*
+ * Dark Mode (padrão do app)
+ * -----------------------------------------------------
+ */
+body {
+  --ion-background-color: #000000;
+  --ion-background-color-rgb: 0, 0, 0;
+  --ion-text-color: #ffffff;
+  --ion-text-color-rgb: 255, 255, 255;
+
+  --ion-color-step-50: #0d0d0f;
+  --ion-color-step-100: #17171a;
+  --ion-color-step-150: #1f1f23;
+  --ion-color-step-200: #27272b;
+  --ion-color-step-250: #303034;
+  --ion-color-step-300: #38383c;
+  --ion-color-step-350: #414145;
+  --ion-color-step-400: #49494d;
+  --ion-color-step-500: #5a5a5e;
+  --ion-color-step-600: #737377;
+  --ion-color-step-700: #8b8b8f;
+  --ion-color-step-800: #a3a3a6;
+  --ion-color-step-900: #bbbbbe;
+  --ion-color-step-950: #cfcfd1;
+
+  --ion-toolbar-background: #000000;
+  --ion-item-background: var(--ion-color-step-100);
+  --ion-card-background: var(--ion-color-step-100);
+}
+
+/*
+ * Light Mode (alternado nas Configurações)
+ * -----------------------------------------------------
+ */
+body.light-theme {
+  --ion-background-color: #f5f6f8;
+  --ion-background-color-rgb: 245, 246, 248;
+  --ion-text-color: #101114;
+  --ion-text-color-rgb: 16, 17, 20;
+
+  --ion-color-step-50: #f5f6f8;
+  --ion-color-step-100: #ffffff;
+  --ion-color-step-150: #eef0f3;
+  --ion-color-step-200: #e4e6ea;
+  --ion-color-step-250: #d9dce1;
+  --ion-color-step-300: #cfd2d8;
+  --ion-color-step-400: #b9bcc3;
+  --ion-color-step-500: #9a9da5;
+  --ion-color-step-600: #7c7f87;
+  --ion-color-step-700: #5f6169;
+  --ion-color-step-800: #43444b;
+  --ion-color-step-900: #26272d;
+  --ion-color-step-950: #101114;
+
+  --ion-toolbar-background: #ffffff;
+  --ion-item-background: #ffffff;
+  --ion-card-background: #ffffff;
+
+  --ion-color-medium: #6b6d76;
+  --ion-color-medium-rgb: 107, 109, 118;
+  --ion-color-medium-contrast: #000000;
+  --ion-color-medium-contrast-rgb: 0, 0, 0;
+  --ion-color-medium-shade: #5e6069;
+  --ion-color-medium-tint: #797b84;
+}

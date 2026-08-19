@@ -1,0 +1,64 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Minha Galeria</ion-title>
+    <ion-buttons slot="end">
+      <ion-button>
+        <ion-icon slot="icon-only" name="moon-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="page-content">
+    <div class="filter-row">
+      <ion-chip [color]="filtro === 'todos' ? 'primary' : undefined" (click)="filtro = 'todos'">Todos</ion-chip>
+      <ion-chip [color]="filtro === 'video' ? 'primary' : undefined" (click)="filtro = 'video'">Vídeos</ion-chip>
+      <ion-chip [color]="filtro === 'carrossel' ? 'primary' : undefined" (click)="filtro = 'carrossel'">Carrosséis</ion-chip>
+      <ion-chip [color]="filtro === 'banner' ? 'primary' : undefined" (click)="filtro = 'banner'">Banners</ion-chip>
+    </div>
+
+    <div class="toolbar-row">
+      <ion-button fill="outline" size="small" (click)="criarPasta()">
+        <ion-icon slot="start" name="folder-outline"></ion-icon>
+        Criar pasta
+      </ion-button>
+      <div class="view-toggle">
+        <ion-button [fill]="visualizacao === 'grade' ? 'solid' : 'clear'" size="small" (click)="visualizacao = 'grade'">
+          <ion-icon slot="icon-only" name="grid-outline"></ion-icon>
+        </ion-button>
+        <ion-button [fill]="visualizacao === 'lista' ? 'solid' : 'clear'" size="small" (click)="visualizacao = 'lista'">
+          <ion-icon slot="icon-only" name="list-outline"></ion-icon>
+        </ion-button>
+      </div>
+    </div>
+
+    <div class="gallery-panel">
+      <div *ngIf="postsFiltrados.length === 0" class="empty-state">
+        <ion-icon name="sparkles-outline"></ion-icon>
+        <h4>Criar mídia</h4>
+        <p>Sua galeria está vazia. Gere seu primeiro conteúdo.</p>
+        <ion-button (click)="irParaCriar()">
+          <ion-icon slot="start" name="add"></ion-icon>
+          Criar
+        </ion-button>
+      </div>
+
+      <div *ngIf="postsFiltrados.length > 0 && visualizacao === 'grade'" class="grid-view">
+        <img *ngFor="let post of postsFiltrados" [src]="post.image_url" [alt]="post.tipo" />
+      </div>
+
+      <ion-list *ngIf="postsFiltrados.length > 0 && visualizacao === 'lista'" lines="full">
+        <ion-item *ngFor="let post of postsFiltrados">
+          <ion-thumbnail slot="start">
+            <img [src]="post.image_url" [alt]="post.tipo" />
+          </ion-thumbnail>
+          <ion-label>
+            <h4>{{ post.tipo }}</h4>
+            <p>{{ post.data_criacao | date: 'dd/MM/yyyy' }}</p>
+          </ion-label>
+        </ion-item>
+      </ion-list>
+    </div>
+  </div>
+</ion-content>

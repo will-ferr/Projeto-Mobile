@@ -1,0 +1,69 @@
+.page-content {
+  padding: 16px;
+}
+
+.segment {
+  margin-bottom: 16px;
+  --background: var(--ion-color-step-100);
+  border-radius: 24px;
+}
+
+.new-schedule-btn {
+  margin-bottom: 16px;
+  --border-radius: 24px;
+  font-weight: 600;
+}
+
+.plan-note {
+  color: var(--ion-color-medium);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.rede-card {
+  --background: var(--ion-color-step-100);
+  border-radius: 16px;
+  box-shadow: none;
+  margin: 0 0 12px;
+}
+
+.rede-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rede-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+
+  ion-icon {
+    font-size: 22px;
+  }
+}
+
+.rede-status {
+  color: var(--ion-color-medium);
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 48px 16px;
+
+  ion-icon {
+    font-size: 40px;
+    color: var(--ion-color-medium);
+    margin-bottom: 12px;
+  }
+
+  p {
+    color: var(--ion-color-medium);
+  }
+}

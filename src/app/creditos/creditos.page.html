@@ -1,0 +1,67 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Meus Créditos & Plano</ion-title>
+    <ion-buttons slot="end">
+      <ion-button>
+        <ion-icon slot="icon-only" name="moon-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="page-content">
+    <ion-card class="current-plan-card">
+      <ion-card-content>
+        <div class="current-plan-header">
+          <div>
+            <p class="label">Plano atual</p>
+            <h2>{{ nomePlanoAtual }}</h2>
+          </div>
+          <ion-button fill="outline" size="small">
+            <ion-icon slot="start" name="flash-outline"></ion-icon>
+            Comprar créditos avulsos
+          </ion-button>
+        </div>
+
+        <div class="progress-row">
+          <div class="progress-label">
+            <span>Créditos de imagem</span>
+            <span>{{ creditos?.imagens_restantes ?? 0 }} / {{ creditos?.imagens_total ?? 0 }}</span>
+          </div>
+          <ion-progress-bar [value]="progressoImagens"></ion-progress-bar>
+        </div>
+
+        <div class="progress-row">
+          <div class="progress-label">
+            <span>Créditos de vídeo</span>
+            <span>{{ creditos?.videos_restantes ?? 0 }} / {{ creditos?.videos_total ?? 0 }}</span>
+          </div>
+          <ion-progress-bar [value]="progressoVideos" color="tertiary"></ion-progress-bar>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="plan-card" *ngFor="let plano of planos" [class.highlighted]="plano.nome === nomePlanoAtual">
+      <ion-card-content>
+        <h3>Plano {{ plano.nome }}</h3>
+        <div class="price-row">
+          <span class="price-old">R$ {{ plano.precoOriginal.toFixed(2) }}</span>
+          <span class="price-new">R$ {{ plano.precoAtual.toFixed(2) }}</span>
+          <span class="price-suffix">/mês</span>
+        </div>
+
+        <ul class="feature-list">
+          <li *ngFor="let recurso of plano.recursos">
+            <ion-icon name="checkmark" color="primary"></ion-icon>
+            {{ recurso }}
+          </li>
+        </ul>
+
+        <ion-button expand="block" fill="outline" (click)="assinar(plano)" [disabled]="plano.nome === nomePlanoAtual">
+          {{ plano.nome === nomePlanoAtual ? 'Plano atual' : 'Assinar ' + plano.nome }}
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+  </div>
+</ion-content>
