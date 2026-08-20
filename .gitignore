@@ -68,3 +68,9 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Segredos locais (senhas, tokens, chaves de API) — nunca commitar
+.env
+.env.*
+!.env.*.example
+supabase/.temp

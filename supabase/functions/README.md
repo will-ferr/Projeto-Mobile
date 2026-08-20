@@ -25,8 +25,21 @@ pedido.
 ## Pré-requisitos
 
 - [Supabase CLI](https://supabase.com/docs/guides/cli) instalada
-- Estar logado: `supabase login`
+- Estar logado: `supabase login` (abre o navegador e guarda o token de acesso
+  com segurança fora do projeto — você nunca digita nem cola esse token em
+  lugar nenhum)
 - Ter a `FAL_KEY` da sua conta em [fal.ai/dashboard/keys](https://fal.ai/dashboard/keys)
+
+## Configurando o segredo localmente
+
+Nunca digite a `FAL_KEY` direto no comando (fica salva no histórico do
+shell). Em vez disso:
+
+```bash
+cd insolit-app/supabase
+cp .env.local.example .env.local
+# edite .env.local e cole a FAL_KEY nele — esse arquivo é ignorado pelo git
+```
 
 ## Deploy
 
@@ -36,8 +49,8 @@ cd insolit-app
 # Vincula ao projeto de produção (só precisa fazer uma vez)
 supabase link --project-ref icbnesvqrjvdrndwsmtn
 
-# Configura o segredo da fal.ai (nunca vai para o código nem para o git)
-supabase secrets set FAL_KEY=sua_chave_aqui
+# Configura o(s) segredo(s) a partir do .env.local, sem digitar o valor no terminal
+supabase secrets set --env-file ./supabase/.env.local
 
 # Publica as 5 functions
 supabase functions deploy criar-geracao
@@ -45,6 +58,12 @@ supabase functions deploy gerar-preview-imagem
 supabase functions deploy iniciar-video-final
 supabase functions deploy status-video-final
 supabase functions deploy salvar-copies
+```
+
+Para testar localmente antes de publicar:
+
+```bash
+supabase functions serve --env-file ./supabase/.env.local
 ```
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` já existem
