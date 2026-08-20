@@ -2,7 +2,10 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
 import { SupabaseService } from '../services/supabase.service';
-import { TipoPost } from '../models/models';
+import { StudioService } from '../services/studio.service';
+import { StudioConfig, TipoMidia } from '../models/models';
+
+type FaseResultado = 'gerando-imagem' | 'imagem-pronta' | 'renderizando-video' | 'concluido' | 'erro';
 
 @Component({
   selector: 'app-criar',
@@ -17,25 +20,34 @@ export class CriarPage {
   previewUrl: string | null = null;
   removerFundo = true;
 
-  formato: TipoPost = 'banner';
-  estilo = 'moderno';
+  tipo: TipoMidia = 'banner';
+  nomeProduto = '';
+  slides = '3';
 
-  gerando = false;
-  urlResultado: string | null = null;
+  geracaoId: string | null = null;
+  fase: FaseResultado = 'gerando-imagem';
+  imagemGeradaUrl: string | null = null;
+  videoGeradoUrl: string | null = null;
+  mensagemErro: string | null = null;
 
-  readonly formatos: { valor: TipoPost; nome: string; icone: string }[] = [
+  readonly formatos: { valor: TipoMidia; nome: string; icone: string }[] = [
     { valor: 'banner', nome: 'Banner', icone: 'image-outline' },
     { valor: 'carrossel', nome: 'Carrossel', icone: 'copy-outline' },
-    { valor: 'video', nome: 'Vídeo', icone: 'videocam-outline' }
+    { valor: 'video_ugc', nome: 'Vídeo UGC', icone: 'videocam-outline' },
+    { valor: 'video_3d', nome: 'Vídeo 3D', icone: 'cube-outline' }
   ];
 
-  readonly estilos = [
-    { valor: 'moderno', nome: 'Moderno' },
-    { valor: 'minimalista', nome: 'Minimalista' },
-    { valor: 'vibrante', nome: 'Vibrante' }
-  ];
+  get ehVideo(): boolean {
+    return this.tipo === 'video_ugc' || this.tipo === 'video_3d';
+  }
 
-  constructor(private supabase: SupabaseService, private router: Router, private toastCtrl: ToastController, private loadingCtrl: LoadingController) {}
+  constructor(
+    private supabase: SupabaseService,
+    private studio: StudioService,
+    private router: Router,
+    private toastCtrl: ToastController,
+    private loadingCtrl: LoadingController
+  ) {}
 
   onArquivoSelecionado(event: Event): void {
     const input = event.target as HTMLInputElement;
@@ -53,22 +65,38 @@ export class CriarPage {
     }
   }
 
-  avancar(): void {
-    if (this.etapa === 1 && !this.arquivoSelecionado) {
-      this.mostrarToast('Selecione uma foto do produto para continuar.');
+  async avancar(): Promise<void> {
+    if (this.etapa === 1) {
+      if (!this.arquivoSelecionado) {
+        await this.mostrarToast('Selecione uma foto do produto para continuar.');
+        return;
+      }
+      this.etapa = 2;
       return;
     }
-    if (this.etapa < 4) {
-      this.etapa += 1;
-    }
-    if (this.etapa === 4) {
-      this.gerar();
+
+    if (this.etapa === 2) {
+      if (!this.nomeProduto.trim()) {
+        await this.mostrarToast('Informe o nome do produto.');
+        return;
+      }
+      this.etapa = 3;
+      await this.gerarImagem();
     }
   }
 
-  private async gerar(): Promise<void> {
-    this.gerando = true;
-    const loading = await this.loadingCtrl.create({ message: 'Gerando sua mídia com IA...' });
+  private montarConfig(): StudioConfig {
+    return {
+      tipo: this.tipo,
+      nomeProduto: this.nomeProduto.trim(),
+      slides: this.tipo === 'carrossel' ? this.slides : undefined
+    };
+  }
+
+  private async gerarImagem(): Promise<void> {
+    this.fase = 'gerando-imagem';
+    this.mensagemErro = null;
+    const loading = await this.loadingCtrl.create({ message: 'Removendo fundo e gerando imagem com IA...' });
     await loading.present();
 
     try {
@@ -77,20 +105,55 @@ export class CriarPage {
         return;
       }
 
-      const imageUrl = await this.supabase.uploadImagem(user.id, this.arquivoSelecionado);
-      await this.supabase.criarPost({
-        id_usuario: user.id,
-        image_url: imageUrl,
-        tipo: this.formato
-      });
-      await this.supabase.descontarCreditoImagem(user.id);
+      const path = await this.studio.enviarFotoOriginal(user.id, this.arquivoSelecionado);
+      this.geracaoId = await this.studio.criarGeracao(this.tipo, [path], this.montarConfig());
 
-      this.urlResultado = imageUrl;
+      const resultado = await this.studio.gerarPreviewImagem(this.geracaoId);
+      if ('error' in resultado) {
+        throw new Error(resultado.error);
+      }
+
+      this.imagemGeradaUrl = resultado.url;
+      this.fase = this.ehVideo ? 'imagem-pronta' : 'concluido';
+      this.etapa = 4;
     } catch (err: any) {
-      await this.mostrarToast(err?.message ?? 'Não foi possível gerar a mídia.');
-      this.etapa = 3;
+      this.mensagemErro = err?.message ?? 'Não foi possível gerar a mídia.';
+      this.fase = 'erro';
+      this.etapa = 4;
     } finally {
-      this.gerando = false;
+      await loading.dismiss();
+    }
+  }
+
+  async gerarVideo(): Promise<void> {
+    if (!this.geracaoId) {
+      return;
+    }
+    this.fase = 'renderizando-video';
+    this.mensagemErro = null;
+    const loading = await this.loadingCtrl.create({ message: 'Renderizando vídeo com IA... isso pode levar alguns minutos.' });
+    await loading.present();
+
+    try {
+      const inicio = await this.studio.iniciarVideoFinal(this.geracaoId);
+      if ('error' in inicio) {
+        throw new Error(inicio.error);
+      }
+
+      const resultado = await this.studio.aguardarVideoFinal(this.geracaoId, inicio.requestId);
+      if ('error' in resultado) {
+        throw new Error(resultado.error);
+      }
+      if (resultado.status !== 'concluido') {
+        throw new Error('Tempo limite ao renderizar o vídeo.');
+      }
+
+      this.videoGeradoUrl = resultado.url;
+      this.fase = 'concluido';
+    } catch (err: any) {
+      this.mensagemErro = err?.message ?? 'Não foi possível renderizar o vídeo.';
+      this.fase = 'erro';
+    } finally {
       await loading.dismiss();
     }
   }
@@ -99,10 +162,15 @@ export class CriarPage {
     this.etapa = 1;
     this.arquivoSelecionado = null;
     this.previewUrl = null;
-    this.urlResultado = null;
     this.removerFundo = true;
-    this.formato = 'banner';
-    this.estilo = 'moderno';
+    this.tipo = 'banner';
+    this.nomeProduto = '';
+    this.slides = '3';
+    this.geracaoId = null;
+    this.fase = 'gerando-imagem';
+    this.imagemGeradaUrl = null;
+    this.videoGeradoUrl = null;
+    this.mensagemErro = null;
   }
 
   irParaGaleria(): void {

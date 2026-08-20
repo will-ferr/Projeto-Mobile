@@ -50,6 +50,11 @@ export class SupabaseService {
     return this.client.auth;
   }
 
+  /** Client bruto do supabase-js, compartilhado por outros services (ex.: StudioService) para evitar múltiplas instâncias de GoTrueClient. */
+  getClient(): SupabaseClient {
+    return this.client;
+  }
+
   // ---------- Autenticação ----------
 
   signUp(email: string, password: string) {

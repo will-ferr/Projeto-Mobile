@@ -20,7 +20,7 @@
     <div class="steps-labels">
       <span [class.active]="etapa === 1">1. Enviar foto</span>
       <span [class.active]="etapa === 2">2. Formato e estilo</span>
-      <span [class.active]="etapa === 3">3. Pré-visualização</span>
+      <span [class.active]="etapa === 3">3. Gerando</span>
       <span [class.active]="etapa === 4">4. Resultado</span>
     </div>
 
@@ -30,13 +30,11 @@
         <ion-icon name="cloud-upload-outline"></ion-icon>
         <ng-container *ngIf="!previewUrl">
           <p class="upload-title">Arraste fotos do produto ou toque aqui</p>
-          <p class="upload-subtitle">PNG ou JPG até 10MB (até 10 fotos)</p>
+          <p class="upload-subtitle">PNG ou JPG até 10MB</p>
         </ng-container>
         <img *ngIf="previewUrl" [src]="previewUrl" class="upload-preview" alt="Prévia do produto" />
       </label>
       <input id="input-foto" type="file" accept="image/png,image/jpeg" hidden (change)="onArquivoSelecionado($event)" />
-
-      <p class="optional-label">foto opcional</p>
 
       <ion-item lines="none" class="checkbox-item">
         <ion-checkbox slot="start" [(ngModel)]="removerFundo"></ion-checkbox>
@@ -48,57 +46,74 @@
     <div *ngIf="etapa === 2" class="step-card">
       <h3>Formato</h3>
       <div class="option-grid">
-        <div *ngFor="let f of formatos" class="option-tile" [class.selected]="formato === f.valor" (click)="formato = f.valor">
+        <div *ngFor="let f of formatos" class="option-tile" [class.selected]="tipo === f.valor" (click)="tipo = f.valor">
           <ion-icon [name]="f.icone"></ion-icon>
           <span>{{ f.nome }}</span>
         </div>
       </div>
 
-      <h3>Estilo</h3>
-      <ion-radio-group [(ngModel)]="estilo">
-        <ion-item lines="full" class="checkbox-item" *ngFor="let e of estilos">
-          <ion-radio slot="start" [value]="e.valor"></ion-radio>
-          <ion-label>{{ e.nome }}</ion-label>
+      <h3>Nome do produto</h3>
+      <ion-item lines="full" class="text-item">
+        <ion-input [(ngModel)]="nomeProduto" placeholder="Ex: Tênis Runner Pro"></ion-input>
+      </ion-item>
+
+      <ng-container *ngIf="tipo === 'carrossel'">
+        <h3>Número de slides</h3>
+        <ion-item lines="full" class="text-item">
+          <ion-select [(ngModel)]="slides" interface="popover">
+            <ion-select-option value="3">3 slides</ion-select-option>
+            <ion-select-option value="5">5 slides</ion-select-option>
+            <ion-select-option value="8">8 slides</ion-select-option>
+            <ion-select-option value="10">10 slides</ion-select-option>
+          </ion-select>
         </ion-item>
-      </ion-radio-group>
+      </ng-container>
     </div>
 
-    <!-- Etapa 3 -->
-    <div *ngIf="etapa === 3" class="step-card">
-      <h3>Pré-visualização</h3>
-      <img *ngIf="previewUrl" [src]="previewUrl" class="preview-final" alt="Pré-visualização" />
-      <ion-list lines="full" class="summary-list">
-        <ion-item>
-          <ion-label>Formato</ion-label>
-          <ion-note slot="end">{{ formato }}</ion-note>
-        </ion-item>
-        <ion-item>
-          <ion-label>Estilo</ion-label>
-          <ion-note slot="end">{{ estilo }}</ion-note>
-        </ion-item>
-        <ion-item>
-          <ion-label>Remover fundo</ion-label>
-          <ion-note slot="end">{{ removerFundo ? 'Sim' : 'Não' }}</ion-note>
-        </ion-item>
-      </ion-list>
+    <!-- Etapa 3: gerando (a UI só passa por aqui rapidamente, o spinner principal é o ion-loading) -->
+    <div *ngIf="etapa === 3" class="step-card result-card">
+      <div class="result-loading">
+        <ion-spinner name="crescent"></ion-spinner>
+        <p>Gerando sua mídia com IA...</p>
+      </div>
     </div>
 
     <!-- Etapa 4 -->
     <div *ngIf="etapa === 4" class="step-card result-card">
-      <div *ngIf="gerando" class="result-loading">
-        <ion-spinner name="crescent"></ion-spinner>
-        <p>Gerando sua mídia...</p>
+      <div *ngIf="fase === 'erro'" class="result-error">
+        <ion-icon name="alert-circle" color="danger"></ion-icon>
+        <h3>Algo deu errado</h3>
+        <p>{{ mensagemErro }}</p>
+        <ion-button expand="block" fill="outline" (click)="recomecar()">Tentar novamente</ion-button>
       </div>
-      <div *ngIf="!gerando && urlResultado" class="result-success">
+
+      <div *ngIf="fase === 'imagem-pronta'" class="result-success">
+        <ion-icon name="checkmark-circle" color="success"></ion-icon>
+        <h3>Imagem gerada! Aprovar para renderizar o vídeo?</h3>
+        <img [src]="imagemGeradaUrl" alt="Prévia gerada" />
+        <ion-button expand="block" (click)="gerarVideo()">
+          <ion-icon slot="start" name="videocam-outline"></ion-icon>
+          Gerar vídeo com IA
+        </ion-button>
+        <ion-button expand="block" fill="clear" (click)="recomecar()">Criar outra mídia</ion-button>
+      </div>
+
+      <div *ngIf="fase === 'renderizando-video'" class="result-loading">
+        <ion-spinner name="crescent"></ion-spinner>
+        <p>Renderizando vídeo com IA... isso pode levar alguns minutos.</p>
+      </div>
+
+      <div *ngIf="fase === 'concluido'" class="result-success">
         <ion-icon name="checkmark-circle" color="success"></ion-icon>
         <h3>Mídia gerada com sucesso!</h3>
-        <img [src]="urlResultado" alt="Resultado gerado" />
+        <img *ngIf="!videoGeradoUrl && imagemGeradaUrl" [src]="imagemGeradaUrl" alt="Resultado gerado" />
+        <video *ngIf="videoGeradoUrl" [src]="videoGeradoUrl" controls playsinline class="result-video"></video>
         <ion-button expand="block" (click)="irParaGaleria()">Ver na galeria</ion-button>
         <ion-button expand="block" fill="clear" (click)="recomecar()">Criar outra mídia</ion-button>
       </div>
     </div>
 
-    <div class="step-actions" *ngIf="etapa < 4">
+    <div class="step-actions" *ngIf="etapa < 3">
       <ion-button fill="clear" (click)="voltar()" [disabled]="etapa === 1">Voltar</ion-button>
       <ion-button (click)="avancar()">Continuar</ion-button>
     </div>
