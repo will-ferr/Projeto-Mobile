@@ -24,6 +24,8 @@ export type StudioConfig = {
   movimento?: string;
   luz?: string;
   previewPaths?: string[];
+  /** Qual IA usa pra gerar a imagem; escolhido pelo usuário na tela Criar. */
+  provedorImagem?: "fal" | "leonardo";
 };
 
 /** Client com service_role — só existe dentro da Edge Function, nunca no app. */
@@ -82,6 +84,12 @@ export async function consumirCredito(
   });
   if (error) throw new Error(error.message);
   return data === true;
+}
+
+/** Devolve 1 crédito quando a geração falha depois de ter sido debitada. */
+export async function devolverCredito(admin: SupabaseClient, userId: string, tipo: "imagem" | "video") {
+  const { error } = await admin.rpc("devolver_credito", { _user_id: userId, _tipo: tipo });
+  if (error) throw new Error(error.message);
 }
 
 /** Soma o consumo de créditos registrado na linha da geração. */

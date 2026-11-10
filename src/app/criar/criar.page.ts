@@ -23,6 +23,7 @@ export class CriarPage {
   tipo: TipoMidia = 'banner';
   nomeProduto = '';
   slides = '3';
+  provedorImagem: 'fal' | 'leonardo' = 'fal';
 
   geracaoId: string | null = null;
   fase: FaseResultado = 'gerando-imagem';
@@ -89,7 +90,8 @@ export class CriarPage {
     return {
       tipo: this.tipo,
       nomeProduto: this.nomeProduto.trim(),
-      slides: this.tipo === 'carrossel' ? this.slides : undefined
+      slides: this.tipo === 'carrossel' ? this.slides : undefined,
+      provedorImagem: this.provedorImagem
     };
   }
 
@@ -166,6 +168,7 @@ export class CriarPage {
     this.tipo = 'banner';
     this.nomeProduto = '';
     this.slides = '3';
+    this.provedorImagem = 'fal';
     this.geracaoId = null;
     this.fase = 'gerando-imagem';
     this.imagemGeradaUrl = null;

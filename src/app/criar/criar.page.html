@@ -68,6 +68,18 @@
           </ion-select>
         </ion-item>
       </ng-container>
+
+      <h3>IA de geração de imagem</h3>
+      <div class="option-grid">
+        <div class="option-tile" [class.selected]="provedorImagem === 'fal'" (click)="provedorImagem = 'fal'">
+          <ion-icon name="flash-outline"></ion-icon>
+          <span>Fal.ai</span>
+        </div>
+        <div class="option-tile" [class.selected]="provedorImagem === 'leonardo'" (click)="provedorImagem = 'leonardo'">
+          <ion-icon name="color-palette-outline"></ion-icon>
+          <span>Leonardo.ai</span>
+        </div>
+      </div>
     </div>
 
     <!-- Etapa 3: gerando (a UI só passa por aqui rapidamente, o spinner principal é o ion-loading) -->

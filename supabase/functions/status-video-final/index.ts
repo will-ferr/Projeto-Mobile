@@ -1,7 +1,7 @@
 /** Porta de studio.functions.ts → statusVideoFinal. */
 import { AuthError, requireUser } from "../_shared/auth.ts";
 import { jsonResponse, preflight } from "../_shared/http.ts";
-import { falStatus } from "../_shared/fal.ts";
+import { falStatus, FalJob } from "../_shared/fal.ts";
 import { adminClient, consumirCredito, persistirNoBucket, registrarCreditos, videoModel } from "../_shared/studio.ts";
 
 interface Body {
@@ -32,7 +32,12 @@ Deno.serve(async (req: Request) => {
     .single();
   if (!row) return jsonResponse({ error: "Geração não encontrada." }, 404);
 
-  const job = await falStatus(videoModel(row.tipo_midia as string), requestId);
+  let job: FalJob;
+  try {
+    job = await falStatus(videoModel(row.tipo_midia as string), requestId);
+  } catch {
+    return jsonResponse({ status: "processando" });
+  }
   if (job.status === "processando") return jsonResponse({ status: "processando" });
 
   if (job.status === "erro") {

@@ -128,6 +128,30 @@ Functions criadas (Deno, mesma lógica 1:1 do smart-sell-ai):
 Não portado: `gerarCopyGemini` (usa Gemini, não fal.ai — fora do escopo
 pedido).
 
+Em 03/11/2026, foi adicionada a **Leonardo.ai** como segunda opção de IA
+pra gerar imagem (o usuário escolhe na tela Criar — tem plano gratuito):
+
+- `supabase/functions/_shared/leonardo.ts`: client mínimo (mesmo padrão do
+  `fal.ts`) — upload de init image (fluxo de 3 passos: pede URL assinada,
+  sobe os bytes, usa o id retornado), `leonardoGenerate`/`leonardoStatus`/
+  `leonardoAguardar` (fila assíncrona, como o vídeo da fal.ai).
+- `StudioConfig.provedorImagem?: 'fal' | 'leonardo'` (em `models.ts` e no
+  tipo espelhado em `_shared/studio.ts`) — escolhido na tela Criar, viaja
+  dentro do `config` já salvo em `criar-geracao`, lido de volta por
+  `gerar-preview-imagem` (não precisou mudar a assinatura de nenhuma
+  chamada do `StudioService`).
+- A remoção de fundo (birefnet) continua sempre pela fal.ai, independente
+  do provedor escolhido — só a geração da imagem final muda.
+- `LEONARDO_API_KEY` é **opcional**: sem ela, só a opção Leonardo.ai falha
+  (com erro claro), fal.ai continua funcionando normalmente. Segue o
+  mesmo padrão de segredo local da seção 6 (`supabase/.env.local`,
+  gitignorado).
+- **Não testado de ponta a ponta**: não tenho acesso à API da Leonardo.ai
+  pra confirmar os nomes exatos dos campos/resposta (`/init-image`,
+  `/generations`, `init_strength`) — se algo tiver mudado, o erro da API
+  aparece verbatim em `geracoes_midia.erro` (mesmo padrão do `fal.ts`),
+  o que ajuda a depurar sem precisar adivinhar.
+
 `StudioService` (Ionic) já chama essas functions via
 `supabase.functions.invoke(...)`. `CriarPage` foi reescrita para: upload
 da foto → `criarGeracao` → `gerarPreviewImagem` → (se vídeo) aprovação
@@ -173,3 +197,102 @@ minha em produção depois do incidente da seção 4.
 4. Login com uma conta real do insolit.ai funciona (mesmo Supabase Auth),
    mas as telas ainda não migradas (item 3) vão mostrar dado zerado/errado
    para essa conta até a migração ser feita.
+
+## 8. Pivô: projeto Supabase próprio, separado da produção
+
+Em 16/09/2026, decidimos parar de depender do projeto de produção real do
+insolit.ai (`icbnesvqrjvdrndwsmtn`) e passar a usar um projeto Supabase
+**novo e vazio**, criado pelo usuário especificamente para este trabalho:
+
+- URL: `https://hpbaduqczsztjfcthvft.supabase.co`
+- Chave publishable já atualizada em
+  `src/environments/supabase-credentials.ts`.
+
+Motivo: evitar qualquer risco de repetir o incidente da seção 4 (mexer
+sem querer em dados/usuários reais do insolit.ai) e não depender de
+aprovação/segredos de terceiros (Meta, TikTok, Stripe/Lovable) amarrados
+à conta de produção.
+
+Como esse projeto novo está vazio, `supabase/schema.sql` foi ampliado
+para cobrir **os dois fluxos** que o app usa hoje, já que cada um
+dependia de um schema diferente:
+
+1. As tabelas "clássicas" que `SupabaseService` sempre usou
+   (`profiles`, `creditos`, `posts`, `agendamentos`, `redes_conectadas`)
+   — já existiam no schema.sql original.
+2. O necessário para o fluxo Studio/fal.ai (`StudioService` + Edge
+   Functions da seção 5), que antes só existia no schema real de
+   produção e cujas colunas exatas eu não tinha acesso: tabela
+   `geracoes_midia` (colunas inferidas diretamente do código das Edge
+   Functions/`_shared/studio.ts`), RPC `consumir_credito(_user_id,
+   _tipo)` (implementada para debitar da própria tabela `creditos`,
+   já que este projeto não tem os campos `image_credits_*` do schema
+   real de produção) e os buckets `produtos-originais`/`midias-geradas`.
+
+**Pendente**: rodar esse `schema.sql` atualizado no SQL Editor do projeto
+novo (`hpbaduqczsztjfcthvft`) — ainda não foi executado. A Supabase CLI
+também não está instalada neste ambiente, então `supabase link`/`supabase
+functions deploy`/`supabase secrets set` (seção 5) precisam ser feitos
+depois de instalá-la, agora apontando para este projeto novo em vez do de
+produção.
+
+Em 20/10/2026, o app foi reapontado de volta para a produção
+(`icbnesvqrjvdrndwsmtn`) a pedido do usuário — `supabase-credentials.ts`
+hoje aponta para lá. O projeto novo (`hpbaduqczsztjfcthvft`) e o
+`schema.sql` ampliado continuam existindo e são o alvo correto para
+testar o fluxo fal.ai sem risco; só a configuração do app é que mudou de
+volta.
+
+## 9. Segundo backend: Firebase (teste/desenvolvimento, isolado)
+
+Em 27/10/2026, foi adicionado um projeto **Firebase** separado
+(`app-login-5c7f3`), só para testes/desenvolvimento — não é Supabase e
+não substitui nada:
+
+- Config em `src/environments/firebase-credentials.ts` (o `apiKey` do
+  Firebase não é segredo, pode ficar commitado — a segurança fica nas
+  Regras de Segurança do projeto, não na chave).
+- `FirebaseService` (`src/app/services/firebase.service.ts`) inicializa
+  o app e expõe um client do Firestore.
+- Pacote `firebase` adicionado em `package.json`.
+
+Em seguida, a pedido do usuário, o `FirebaseService` ganhou métodos de
+Auth (`signUp`/`signIn`/`signOut`) e o `LoginPage`
+(`src/app/login/login.page.ts`) passou a **espelhar** cadastro/login
+também no Firebase, logo depois do Supabase ter sucesso:
+
+- Supabase continua sendo a **fonte real** de autenticação do app
+  (`AuthGuard`, sessão, etc. — nada disso mudou).
+- O espelhamento no Firebase é **best-effort**: se falhar (ex.: conta
+  antiga que nunca existiu lá, ou login por e-mail/senha não habilitado
+  no console do Firebase), só loga um `console.warn` e não impede o
+  usuário de entrar.
+- **Pendente de verificar**: o método de login "E-mail/senha" precisa
+  estar habilitado em Authentication → Sign-in method no console do
+  Firebase (`app-login-5c7f3`) — não tenho acesso a esse console para
+  confirmar/ativar.
+- Contas criadas no Supabase **antes** dessa mudança não existem no
+  Firebase; só passam a existir lá a partir do primeiro cadastro novo
+  feito depois dela.
+
+Depois, a pedido do usuário ("replicar o que está no outro banco"), o
+espelhamento foi ampliado de só o login para **todas as escritas que o
+`SupabaseService` faz** — não só auth:
+
+- `FirebaseService.salvarDocumento(colecao, id, dados)`: grava/atualiza
+  (merge) um documento genérico no Firestore. `salvarUsuario` passou a
+  usar esse método por baixo.
+- `SupabaseService` agora injeta o `FirebaseService` e chama
+  `espelharFirebase(colecao, id, dados)` (fire-and-forget, nunca lança
+  erro) logo após cada escrita real dar certo: `assinarPlano` (profiles +
+  creditos), `upsertProfile`, `criarPost`, `descontarCreditoImagem`,
+  `criarAgendamento`, `conectarRede`. Os nomes das coleções no Firestore
+  são os mesmos nomes das tabelas no Supabase (`profiles`, `creditos`,
+  `posts`, `agendamentos`, `redes_conectadas`), e o id do documento é o
+  mesmo id/uuid do Supabase — os dois bancos ficam com os mesmos ids.
+- Continua best-effort: se o Firestore rejeitar (ex.: Regras de
+  Segurança), só loga aviso no console — não afeta o fluxo real do app,
+  que continua 100% Supabase.
+- Studio/fal.ai (`geracoes_midia`, via `StudioService`/Edge Functions)
+  **não foi incluído** nesse espelhamento — ficou restrito às tabelas
+  "clássicas" que o `SupabaseService` já gerenciava.

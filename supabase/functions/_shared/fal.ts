@@ -52,19 +52,16 @@ export type FalJob =
   | { status: "concluido"; result: any }
   | { status: "erro"; message: string };
 
-/** Consulta a fila. `model` deve ser o mesmo id usado no submit. */
+/**
+ * Consulta a fila. `model` deve ser o mesmo id usado no submit.
+ * Erros de rede/HTTP são propagados (transitórios); falha do job vem como
+ * status COMPLETED com o campo `error` preenchido.
+ */
 export async function falStatus(model: string, requestId: string): Promise<FalJob> {
   const base = model.split("/").slice(0, 2).join("/");
-  try {
-    const status = await falFetch(
-      `${FAL_QUEUE}/${base}/requests/${requestId}/status`,
-    );
-    if (status.status === "COMPLETED") {
-      const result = await falFetch(`${FAL_QUEUE}/${base}/requests/${requestId}`);
-      return { status: "concluido", result };
-    }
-    return { status: "processando" };
-  } catch (e) {
-    return { status: "erro", message: e instanceof Error ? e.message : "Falha na Fal.ai" };
-  }
+  const status = await falFetch(`${FAL_QUEUE}/${base}/requests/${requestId}/status`);
+  if (status.status !== "COMPLETED") return { status: "processando" };
+  if (status.error) return { status: "erro", message: String(status.error) };
+  const result = await falFetch(`${FAL_QUEUE}/${base}/requests/${requestId}`);
+  return { status: "concluido", result };
 }

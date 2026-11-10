@@ -10,14 +10,18 @@ app Ionic é um client puro (sem servidor próprio) e não pode guardar a
 | Function | Equivalente em smart-sell-ai | O que faz |
 | --- | --- | --- |
 | `criar-geracao` | `criarGeracao` | Cria a linha em `geracoes_midia` com as fotos já enviadas ao bucket |
-| `gerar-preview-imagem` | `gerarPreviewImagem` | Remove fundo (birefnet) + gera imagem (nano-banana/flux), debita crédito |
+| `gerar-preview-imagem` | `gerarPreviewImagem` | Remove fundo (birefnet) + gera imagem (fal.ai ou Leonardo.ai, à escolha do usuário), debita crédito |
 | `iniciar-video-final` | `iniciarVideoFinal` | Envia o job de vídeo para a fila da fal.ai (Kling ou MiniMax/Hailuo) |
 | `status-video-final` | `statusVideoFinal` | Consulta a fila, salva o vídeo no bucket e debita o crédito de vídeo |
 | `salvar-copies` | `salvarCopies` | Salva as legendas geradas na linha da geração |
 
 `_shared/fal.ts`, `_shared/studio.ts` e `_shared/auth.ts` são os módulos
 compartilhados (equivalentes a `fal.server.ts`, `studio.server.ts` e ao
-middleware `requireSupabaseAuth`).
+middleware `requireSupabaseAuth`). `_shared/leonardo.ts` é a segunda IA de
+imagem (opcional): a tela Criar deixa o usuário escolher entre fal.ai e
+Leonardo.ai, salvo em `StudioConfig.provedorImagem`; `gerar-preview-imagem`
+lê essa escolha e usa o provedor correspondente (a remoção de fundo
+continua sempre pela fal.ai/birefnet, independente da escolha).
 
 **Não portado**: `gerarCopyGemini` — usa Gemini, não fal.ai, fora do escopo
 pedido.
@@ -29,16 +33,22 @@ pedido.
   com segurança fora do projeto — você nunca digita nem cola esse token em
   lugar nenhum)
 - Ter a `FAL_KEY` da sua conta em [fal.ai/dashboard/keys](https://fal.ai/dashboard/keys)
+- (Opcional) `LEONARDO_API_KEY` da sua conta em
+  [app.leonardo.ai/api-access](https://app.leonardo.ai/api-access) — tem
+  plano gratuito. Sem essa chave, a opção Leonardo.ai na tela Criar falha
+  com erro claro (`LEONARDO_API_KEY não configurada.`); o fal.ai continua
+  funcionando normalmente.
 
-## Configurando o segredo localmente
+## Configurando os segredos localmente
 
-Nunca digite a `FAL_KEY` direto no comando (fica salva no histórico do
+Nunca digite as chaves direto no comando (ficam salvas no histórico do
 shell). Em vez disso:
 
 ```bash
 cd insolit-app/supabase
 cp .env.local.example .env.local
-# edite .env.local e cole a FAL_KEY nele — esse arquivo é ignorado pelo git
+# edite .env.local e cole FAL_KEY (e, se quiser, LEONARDO_API_KEY) nele
+# — esse arquivo é ignorado pelo git
 ```
 
 ## Deploy
@@ -84,8 +94,8 @@ adicional é necessária no app depois do deploy.
 
 ## Segurança
 
-- `FAL_KEY` e a service role key só existem dentro das Edge Functions —
-  nunca aparecem no bundle do app.
+- `FAL_KEY`, `LEONARDO_API_KEY` e a service role key só existem dentro das
+  Edge Functions — nunca aparecem no bundle do app.
 - Cada function valida o JWT do usuário (`_shared/auth.ts`) antes de fazer
   qualquer coisa, e usa esse `userId` para filtrar as linhas que pode ler
   ou alterar em `geracoes_midia`.

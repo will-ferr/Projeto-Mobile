@@ -11,6 +11,7 @@ import {
   RedeSocial,
   TipoPost
 } from '../models/models';
+import { FirebaseService } from './firebase.service';
 
 @Injectable({
   providedIn: 'root'
@@ -42,8 +43,21 @@ export class SupabaseService {
     }
   ];
 
-  constructor() {
+  constructor(private firebase: FirebaseService) {
     this.client = createClient(environment.supabaseUrl, environment.supabaseKey);
+  }
+
+  /**
+   * Espelha uma escrita do Supabase no Firestore (mesmo id do registro),
+   * para manter os dois bancos em paridade. Best-effort: nunca propaga erro
+   * nem atrasa o retorno ao chamador — o Supabase continua sendo a fonte
+   * real de dados do app.
+   */
+  private espelharFirebase(colecao: string, id: string, dados: Record<string, unknown>): void {
+    this.firebase
+      .salvarDocumento(colecao, id, dados)
+      .then(() => console.info(`[Firebase] espelhado em ${colecao}/${id}`))
+      .catch((err) => console.warn(`[Firebase] falha ao espelhar ${colecao}/${id}.`, err));
   }
 
   get auth() {
@@ -113,6 +127,15 @@ export class SupabaseService {
     if (erroCreditos) {
       throw erroCreditos;
     }
+
+    this.espelharFirebase('profiles', userId, { plano_atual: planoId });
+    this.espelharFirebase('creditos', userId, {
+      id_usuario: userId,
+      imagens_restantes: limites.imagens,
+      imagens_total: limites.imagens,
+      videos_restantes: limites.videos,
+      videos_total: limites.videos
+    });
   }
 
   // ---------- Perfil ----------
@@ -130,6 +153,7 @@ export class SupabaseService {
     if (error) {
       throw error;
     }
+    this.espelharFirebase('profiles', data.id, data as unknown as Record<string, unknown>);
     return data as Profile;
   }
 
@@ -192,6 +216,7 @@ export class SupabaseService {
     if (error) {
       throw error;
     }
+    this.espelharFirebase('posts', data.id, data as unknown as Record<string, unknown>);
     return data as Post;
   }
 
@@ -200,13 +225,12 @@ export class SupabaseService {
     if (!atual) {
       return;
     }
-    const { error } = await this.client
-      .from('creditos')
-      .update({ imagens_restantes: Math.max(0, atual.imagens_restantes - quantidade) })
-      .eq('id_usuario', userId);
+    const novoSaldo = Math.max(0, atual.imagens_restantes - quantidade);
+    const { error } = await this.client.from('creditos').update({ imagens_restantes: novoSaldo }).eq('id_usuario', userId);
     if (error) {
       throw error;
     }
+    this.espelharFirebase('creditos', userId, { imagens_restantes: novoSaldo });
   }
 
   // ---------- Agendamentos ----------
@@ -243,6 +267,7 @@ export class SupabaseService {
     if (error) {
       throw error;
     }
+    this.espelharFirebase('agendamentos', data.id, data as unknown as Record<string, unknown>);
     return data as Agendamento;
   }
 
@@ -265,6 +290,7 @@ export class SupabaseService {
     if (error) {
       throw error;
     }
+    this.espelharFirebase('redes_conectadas', data.id, data as unknown as Record<string, unknown>);
     return data as RedeConectada;
   }
 }
