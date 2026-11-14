@@ -74,3 +74,6 @@ Thumbs.db
 .env.*
 !.env.*.example
 supabase/.temp
+
+# Firebase CLI (cache local de deploy, nunca precisa ser versionado)
+.firebase
