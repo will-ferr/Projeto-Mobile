@@ -50,15 +50,16 @@ export class InicioPage implements OnInit {
       if (!user) {
         return;
       }
-      this.nomeUsuario = (user.user_metadata?.['nome_completo'] as string) ?? user.email ?? '';
 
-      const [creditos, postsNoMes, proximos, recentes, redes] = await Promise.all([
+      const [perfil, creditos, postsNoMes, proximos, recentes, redes] = await Promise.all([
+        this.supabase.getProfile(user.id),
         this.supabase.getCreditos(user.id),
         this.supabase.getPostsCriadosNoMes(user.id),
         this.supabase.getProximosAgendamentos(user.id),
         this.supabase.getPosts(user.id),
         this.supabase.getRedesConectadas(user.id)
       ]);
+      this.nomeUsuario = perfil?.nome_completo ?? user.email ?? '';
 
       this.creditosImagem = creditos?.imagens_restantes ?? 0;
       this.postsCriadosNoMes = postsNoMes;

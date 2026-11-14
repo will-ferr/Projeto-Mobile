@@ -1,0 +1,19 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Foto original do produto, enviada pelo app (StudioService.enviarFotoOriginal).
+    match /produtos-originais/{userId}/{allPaths=**} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Mídia gerada (preview/vídeo final) só é escrita pelas Cloud Functions
+    // (Admin SDK, ignora estas regras); o app só recebe a URL assinada.
+    match /midias-geradas/{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

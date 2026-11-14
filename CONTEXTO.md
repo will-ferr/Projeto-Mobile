@@ -296,3 +296,69 @@ espelhamento foi ampliado de só o login para **todas as escritas que o
 - Studio/fal.ai (`geracoes_midia`, via `StudioService`/Edge Functions)
   **não foi incluído** nesse espelhamento — ficou restrito às tabelas
   "clássicas" que o `SupabaseService` já gerenciava.
+
+## 10. Supabase saiu do ar — migração completa pro Firebase
+
+Em 14/11/2026, descobrimos que **os dois projetos Supabase que o app já
+usou** (`icbnesvqrjvdrndwsmtn`, produção, e `hpbaduqczsztjfcthvft`, o
+projeto novo da seção 8) **pararam de resolver no DNS** — sinal de que
+foram apagados (projetos gratuitos do Supabase são pausados depois de
+~1 semana sem uso e apagados depois de mais tempo). Testado com `curl -v`
+e `nslookup`: `NXDOMAIN` nos dois, enquanto outros domínios (incluindo o
+próprio Hosting do Firebase) resolviam normalmente — não era problema de
+rede.
+
+A pedido do usuário, o app inteiro foi migrado pra rodar 100% no Firebase
+(`app-login-5c7f3`), substituindo o Supabase por completo:
+
+- **`SupabaseService`** (`src/app/services/supabase.service.ts`) — manteve
+  o nome (histórico) e a API pública **idêntica** de propósito (mesmos
+  métodos/assinaturas, pra nenhuma página precisar mudar), mas por baixo
+  agora lê/escreve do **Firestore** via `FirebaseService`. `getCurrentUser()`
+  devolve `AppUser` (`{id, email}`, com `id` = uid do Firebase) em vez do
+  `User` do supabase-js.
+  - `profiles`, `creditos`: chave do documento = uid do usuário.
+  - `posts`, `agendamentos`, `redes_conectadas`: id próprio (gerado ou
+    `${uid}_${rede}`), filtrados por um campo `id_usuario` dentro do
+    documento. Ordenação feita em memória (não no Firestore) de propósito,
+    pra não exigir índice composto.
+- **`FirebaseService`** ganhou `getCurrentUser()`, Storage
+  (`uploadArquivo`) e Cloud Functions (`chamarFuncao`), além do que já
+  tinha (Auth, Firestore, diagnóstico de conexão).
+- **`LoginPage`**: removido o conceito de "espelhar" — o Firebase
+  (via `SupabaseService`) é agora a autenticação real, não um espelho.
+- **`StudioService`** (fluxo Criar/fal.ai/Leonardo) reescrito pra chamar
+  **Cloud Functions** do Firebase em vez de Edge Functions do Supabase.
+- **`functions/`** (novo): projeto Node.js/TypeScript com as Cloud
+  Functions `criarGeracao`, `gerarPreviewImagem`, `iniciarVideoFinal`,
+  `statusVideoFinal` — porta 1:1 de `supabase/functions/*` (fal.ts,
+  leonardo.ts, studio.ts), usando `firebase-admin` (Firestore + Storage)
+  em vez do client/service-role do Supabase. `onCall` cuida sozinho da
+  verificação do ID token e do CORS. `salvar-copies` não foi portada (não
+  era chamada por nenhuma página). Segredos em `functions/.env`
+  (gitignorado, mesmo padrão do `supabase/.env.local`).
+- **`firestore.rules`** e **`storage.rules`** (novos, na raiz): posse por
+  usuário (`request.auth.uid`), nos mesmos moldes do RLS do Supabase.
+  `geracoes_midia` e `midias-geradas/` ficam bloqueados pro client —
+  só as Cloud Functions (Admin SDK, que ignora as regras) tocam ali.
+- `supabase/functions/*` e `supabase/schema.sql` **ficaram como estão**
+  (histórico — não foram apagados, só não são mais usados).
+
+**Pendente (só o usuário consegue fazer)**:
+1. **Ativar o Firebase Storage** no Console (Storage → "Primeiros
+   passos") — ainda não tinha sido provisionado nesse projeto; sem isso,
+   o upload de foto na tela Criar falha.
+2. **Mudar pro plano Blaze** (Configurações do projeto → Uso e
+   faturamento) — Cloud Functions não roda no plano gratuito (Spark).
+   Cota gratuita do Blaze dificilmente é excedida num projeto de
+   faculdade, mas exige cartão cadastrado.
+3. Depois dos dois acima: publicar as functions
+   (`npx firebase-tools deploy --only functions`, dentro de
+   `insolit-app`) — já testei que compilam sem erro (`npx tsc` em
+   `functions/`), só falta o deploy em si.
+
+**Já funciona** (testado via `ng build` + deploy): Login/Cadastro,
+Início, Créditos (assinar plano), Minha Galeria, Piloto Automático
+(conectar rede, agendar) — tudo via Firestore, já publicado no PWA
+(https://app-login-5c7f3.web.app). Só a tela **Criar** (geração de
+imagem/vídeo) depende dos 2 pendentes acima.

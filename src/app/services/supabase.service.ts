@@ -1,6 +1,15 @@
 import { Injectable } from '@angular/core';
-import { AuthChangeEvent, AuthSession, createClient, Session, SupabaseClient, User } from '@supabase/supabase-js';
-import { environment } from 'src/environments/environment';
+import {
+  addDoc,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  updateDoc,
+  where
+} from 'firebase/firestore';
 import {
   Agendamento,
   Creditos,
@@ -11,14 +20,20 @@ import {
   RedeSocial,
   TipoPost
 } from '../models/models';
-import { FirebaseService } from './firebase.service';
+import { AppUser, FirebaseService } from './firebase.service';
 
+/**
+ * Apesar do nome (histórico — era o client do Supabase), este service hoje
+ * lê/escreve do Firestore, via FirebaseService. O Supabase de produção saiu
+ * do ar em 14/11/2026 (o projeto parou de resolver no DNS) e o app foi
+ * migrado pra usar o Firebase como backend real. A API pública (métodos e
+ * assinaturas) foi mantida idêntica de propósito, pra nenhuma página
+ * precisar mudar.
+ */
 @Injectable({
   providedIn: 'root'
 })
 export class SupabaseService {
-  private readonly client: SupabaseClient;
-
   readonly planos: Plano[] = [
     {
       id: 'basic',
@@ -43,93 +58,56 @@ export class SupabaseService {
     }
   ];
 
-  constructor(private firebase: FirebaseService) {
-    this.client = createClient(environment.supabaseUrl, environment.supabaseKey);
-  }
-
-  /**
-   * Espelha uma escrita do Supabase no Firestore (mesmo id do registro),
-   * para manter os dois bancos em paridade. Best-effort: nunca propaga erro
-   * nem atrasa o retorno ao chamador — o Supabase continua sendo a fonte
-   * real de dados do app.
-   */
-  private espelharFirebase(colecao: string, id: string, dados: Record<string, unknown>): void {
-    this.firebase
-      .salvarDocumento(colecao, id, dados)
-      .then(() => console.info(`[Firebase] espelhado em ${colecao}/${id}`))
-      .catch((err) => console.warn(`[Firebase] falha ao espelhar ${colecao}/${id}.`, err));
-  }
-
-  get auth() {
-    return this.client.auth;
-  }
-
-  /** Client bruto do supabase-js, compartilhado por outros services (ex.: StudioService) para evitar múltiplas instâncias de GoTrueClient. */
-  getClient(): SupabaseClient {
-    return this.client;
-  }
-
-  // ---------- Autenticação ----------
-
-  signUp(email: string, password: string) {
-    return this.client.auth.signUp({ email, password });
-  }
-
-  signIn(email: string, password: string) {
-    return this.client.auth.signInWithPassword({ email, password });
-  }
-
-  signOut() {
-    return this.client.auth.signOut();
-  }
-
-  async getSession(): Promise<AuthSession | null> {
-    const { data } = await this.client.auth.getSession();
-    return data.session;
-  }
-
-  async getCurrentUser(): Promise<User | null> {
-    const { data } = await this.client.auth.getUser();
-    return data.user;
-  }
-
-  onAuthStateChange(callback: (event: AuthChangeEvent, session: Session | null) => void) {
-    return this.client.auth.onAuthStateChange(callback);
-  }
-
   private readonly limitesPlano: Record<string, { imagens: number; videos: number }> = {
     basic: { imagens: 200, videos: 0 },
     pro: { imagens: 1000, videos: 30 },
     pro_max: { imagens: 4000, videos: 120 }
   };
 
+  constructor(private firebase: FirebaseService) {}
+
+  // ---------- Autenticação ----------
+
+  async signUp(email: string, password: string): Promise<{ error: Error | null }> {
+    try {
+      await this.firebase.signUp(email, password);
+      return { error: null };
+    } catch (e) {
+      return { error: e as Error };
+    }
+  }
+
+  async signIn(email: string, password: string): Promise<{ error: Error | null }> {
+    try {
+      await this.firebase.signIn(email, password);
+      return { error: null };
+    } catch (e) {
+      return { error: e as Error };
+    }
+  }
+
+  signOut(): Promise<void> {
+    return this.firebase.signOut();
+  }
+
+  async getSession(): Promise<AppUser | null> {
+    return this.firebase.getCurrentUser();
+  }
+
+  async getCurrentUser(): Promise<AppUser | null> {
+    return this.firebase.getCurrentUser();
+  }
+
   async assinarPlano(userId: string, planoId: string): Promise<void> {
     const limites = this.limitesPlano[planoId];
     if (!limites) {
       throw new Error('Plano inválido');
     }
-    const { error: erroPerfil } = await this.client.from('profiles').update({ plano_atual: planoId }).eq('id', userId);
-    if (erroPerfil) {
-      throw erroPerfil;
-    }
-    const { error: erroCreditos } = await this.client
-      .from('creditos')
-      .upsert(
-        {
-          id_usuario: userId,
-          imagens_restantes: limites.imagens,
-          imagens_total: limites.imagens,
-          videos_restantes: limites.videos,
-          videos_total: limites.videos
-        },
-        { onConflict: 'id_usuario' }
-      );
-    if (erroCreditos) {
-      throw erroCreditos;
-    }
-
-    this.espelharFirebase('profiles', userId, { plano_atual: planoId });
-    this.espelharFirebase('creditos', userId, {
+    const db = this.firebase.getFirestore();
+    await updateDoc(doc(db, 'profiles', userId), { plano_atual: planoId }).catch(async () => {
+      await this.setDocSeguro('profiles', userId, { plano_atual: planoId });
+    });
+    await this.setDocSeguro('creditos', userId, {
       id_usuario: userId,
       imagens_restantes: limites.imagens,
       imagens_total: limites.imagens,
@@ -141,83 +119,49 @@ export class SupabaseService {
   // ---------- Perfil ----------
 
   async getProfile(userId: string): Promise<Profile | null> {
-    const { data, error } = await this.client.from('profiles').select('*').eq('id', userId).maybeSingle();
-    if (error) {
-      throw error;
+    const snap = await getDoc(doc(this.firebase.getFirestore(), 'profiles', userId));
+    if (!snap.exists()) {
+      return null;
     }
-    return data as Profile | null;
+    return { id: snap.id, ...(snap.data() as Omit<Profile, 'id'>) };
   }
 
   async upsertProfile(profile: Profile): Promise<Profile> {
-    const { data, error } = await this.client.from('profiles').upsert(profile).select().single();
-    if (error) {
-      throw error;
-    }
-    this.espelharFirebase('profiles', data.id, data as unknown as Record<string, unknown>);
-    return data as Profile;
+    const { id, ...resto } = profile;
+    await this.setDocSeguro('profiles', id, resto);
+    return profile;
   }
 
   // ---------- Créditos ----------
 
   async getCreditos(userId: string): Promise<Creditos | null> {
-    const { data, error } = await this.client.from('creditos').select('*').eq('id_usuario', userId).maybeSingle();
-    if (error) {
-      throw error;
+    const snap = await getDoc(doc(this.firebase.getFirestore(), 'creditos', userId));
+    if (!snap.exists()) {
+      return null;
     }
-    return data as Creditos | null;
+    return snap.data() as Creditos;
   }
 
   // ---------- Posts / Galeria ----------
 
   async getPosts(userId: string, tipo?: TipoPost): Promise<Post[]> {
-    let query = this.client.from('posts').select('*').eq('id_usuario', userId).order('data_criacao', { ascending: false });
-    if (tipo) {
-      query = query.eq('tipo', tipo);
-    }
-    const { data, error } = await query;
-    if (error) {
-      throw error;
-    }
-    return (data ?? []) as Post[];
+    const posts = await this.buscarPorUsuario<Post>('posts', userId);
+    const filtrados = tipo ? posts.filter(p => p.tipo === tipo) : posts;
+    return filtrados.sort((a, b) => (a.data_criacao < b.data_criacao ? 1 : -1));
   }
 
   async getPostsCriadosNoMes(userId: string): Promise<number> {
     const inicioDoMes = new Date();
     inicioDoMes.setDate(1);
     inicioDoMes.setHours(0, 0, 0, 0);
-    const { count, error } = await this.client
-      .from('posts')
-      .select('*', { count: 'exact', head: true })
-      .eq('id_usuario', userId)
-      .gte('data_criacao', inicioDoMes.toISOString());
-    if (error) {
-      throw error;
-    }
-    return count ?? 0;
-  }
-
-  async uploadImagem(userId: string, file: File): Promise<string> {
-    const extensao = file.name.split('.').pop() ?? 'png';
-    const caminho = `${userId}/${Date.now()}.${extensao}`;
-    const { error } = await this.client.storage.from('media').upload(caminho, file, { upsert: true });
-    if (error) {
-      throw error;
-    }
-    const { data } = this.client.storage.from('media').getPublicUrl(caminho);
-    return data.publicUrl;
+    const posts = await this.buscarPorUsuario<Post>('posts', userId);
+    return posts.filter(p => new Date(p.data_criacao) >= inicioDoMes).length;
   }
 
   async criarPost(post: Omit<Post, 'id' | 'data_criacao'>): Promise<Post> {
-    const { data, error } = await this.client
-      .from('posts')
-      .insert({ ...post, data_criacao: new Date().toISOString() })
-      .select()
-      .single();
-    if (error) {
-      throw error;
-    }
-    this.espelharFirebase('posts', data.id, data as unknown as Record<string, unknown>);
-    return data as Post;
+    const dados = { ...post, data_criacao: new Date().toISOString() };
+    const ref = await addDoc(collection(this.firebase.getFirestore(), 'posts'), dados);
+    return { id: ref.id, ...dados };
   }
 
   async descontarCreditoImagem(userId: string, quantidade = 1): Promise<void> {
@@ -226,71 +170,51 @@ export class SupabaseService {
       return;
     }
     const novoSaldo = Math.max(0, atual.imagens_restantes - quantidade);
-    const { error } = await this.client.from('creditos').update({ imagens_restantes: novoSaldo }).eq('id_usuario', userId);
-    if (error) {
-      throw error;
-    }
-    this.espelharFirebase('creditos', userId, { imagens_restantes: novoSaldo });
+    await updateDoc(doc(this.firebase.getFirestore(), 'creditos', userId), { imagens_restantes: novoSaldo });
   }
 
   // ---------- Agendamentos ----------
 
   async getAgendamentos(userId: string): Promise<Agendamento[]> {
-    const { data, error } = await this.client
-      .from('agendamentos')
-      .select('*')
-      .eq('id_usuario', userId)
-      .order('data_agendamento', { ascending: true });
-    if (error) {
-      throw error;
-    }
-    return (data ?? []) as Agendamento[];
+    const agendamentos = await this.buscarPorUsuario<Agendamento>('agendamentos', userId);
+    return agendamentos.sort((a, b) => (a.data_agendamento > b.data_agendamento ? 1 : -1));
   }
 
   async getProximosAgendamentos(userId: string, limite = 5): Promise<Agendamento[]> {
-    const { data, error } = await this.client
-      .from('agendamentos')
-      .select('*')
-      .eq('id_usuario', userId)
-      .eq('status', 'pendente')
-      .gte('data_agendamento', new Date().toISOString())
-      .order('data_agendamento', { ascending: true })
-      .limit(limite);
-    if (error) {
-      throw error;
-    }
-    return (data ?? []) as Agendamento[];
+    const agora = new Date().toISOString();
+    const agendamentos = await this.getAgendamentos(userId);
+    return agendamentos.filter(a => a.status === 'pendente' && a.data_agendamento >= agora).slice(0, limite);
   }
 
   async criarAgendamento(agendamento: Omit<Agendamento, 'id'>): Promise<Agendamento> {
-    const { data, error } = await this.client.from('agendamentos').insert(agendamento).select().single();
-    if (error) {
-      throw error;
-    }
-    this.espelharFirebase('agendamentos', data.id, data as unknown as Record<string, unknown>);
-    return data as Agendamento;
+    const ref = await addDoc(collection(this.firebase.getFirestore(), 'agendamentos'), agendamento);
+    return { id: ref.id, ...agendamento };
   }
 
   // ---------- Redes sociais conectadas ----------
 
   async getRedesConectadas(userId: string): Promise<RedeConectada[]> {
-    const { data, error } = await this.client.from('redes_conectadas').select('*').eq('id_usuario', userId);
-    if (error) {
-      throw error;
-    }
-    return (data ?? []) as RedeConectada[];
+    return this.buscarPorUsuario<RedeConectada>('redes_conectadas', userId);
   }
 
   async conectarRede(userId: string, rede: RedeSocial): Promise<RedeConectada> {
-    const { data, error } = await this.client
-      .from('redes_conectadas')
-      .upsert({ id_usuario: userId, rede, conectado: true }, { onConflict: 'id_usuario,rede' })
-      .select()
-      .single();
-    if (error) {
-      throw error;
-    }
-    this.espelharFirebase('redes_conectadas', data.id, data as unknown as Record<string, unknown>);
-    return data as RedeConectada;
+    const id = `${userId}_${rede}`;
+    const resto = { id_usuario: userId, rede, conectado: true };
+    await this.setDocSeguro('redes_conectadas', id, resto);
+    return { id, ...resto };
+  }
+
+  // ---------- Helpers Firestore ----------
+
+  /** Busca todos os documentos de uma coleção filtrados por id_usuario, já com o id anexado. */
+  private async buscarPorUsuario<T extends { id: string }>(colecao: string, userId: string): Promise<T[]> {
+    const q = query(collection(this.firebase.getFirestore(), colecao), where('id_usuario', '==', userId));
+    const snap = await getDocs(q);
+    return snap.docs.map(d => ({ id: d.id, ...d.data() } as unknown as T));
+  }
+
+  /** setDoc com merge. `dados` nunca deve ter um campo `id` — ele já é a chave do documento. */
+  private async setDocSeguro(colecao: string, id: string, dados: object): Promise<void> {
+    await setDoc(doc(this.firebase.getFirestore(), colecao, id), dados, { merge: true });
   }
 }

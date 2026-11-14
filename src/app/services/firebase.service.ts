@@ -10,6 +10,8 @@ import {
   UserCredential
 } from 'firebase/auth';
 import { collection, doc, Firestore, getDocs, getFirestore, limit, query, serverTimestamp, setDoc } from 'firebase/firestore';
+import { FirebaseStorage, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
+import { Functions, getFunctions, httpsCallable } from 'firebase/functions';
 import { FIREBASE_CONFIG } from '../../environments/firebase-credentials';
 
 export type StatusConexaoFirebase = {
@@ -19,10 +21,14 @@ export type StatusConexaoFirebase = {
   detalhe?: string;
 };
 
+/** Forma mínima e estável de usuário, independente do SDK por baixo (compatível com o antigo User do supabase-js). */
+export type AppUser = { id: string; email: string | null };
+
 /**
- * Conexão com o projeto Firebase de teste/desenvolvimento (app-login-5c7f3).
- * Separado do SupabaseService (que continua sendo a fonte real de dados do
- * app) — o LoginPage espelha cadastro/login aqui só para fins de teste.
+ * Conexão com o projeto Firebase (app-login-5c7f3) — Auth + Firestore +
+ * Storage. Desde 14/11/2026, quando o projeto Supabase de produção saiu do
+ * ar (DNS parou de resolver), este é o backend real do app; o
+ * SupabaseService virou uma fachada que lê/escreve neste Firestore.
  */
 @Injectable({
   providedIn: 'root'
@@ -31,12 +37,16 @@ export class FirebaseService {
   private readonly app: FirebaseApp;
   private readonly firestore: Firestore;
   private readonly auth: Auth;
+  private readonly storage: FirebaseStorage;
+  private readonly functions: Functions;
   private readonly authPronto: Promise<void>;
 
   constructor() {
     this.app = initializeApp(FIREBASE_CONFIG);
     this.firestore = getFirestore(this.app);
     this.auth = getAuth(this.app);
+    this.storage = getStorage(this.app);
+    this.functions = getFunctions(this.app);
 
     console.info(`[Firebase] app inicializado — projectId=${FIREBASE_CONFIG.projectId}`);
 
@@ -75,6 +85,35 @@ export class FirebaseService {
 
   signOut(): Promise<void> {
     return firebaseSignOut(this.auth);
+  }
+
+  /** Espera a restauração da sessão salva e devolve o usuário logado, ou null. */
+  async getCurrentUser(): Promise<AppUser | null> {
+    await this.authPronto;
+    const user = this.auth.currentUser;
+    return user ? { id: user.uid, email: user.email } : null;
+  }
+
+  getFirebaseAuth(): Auth {
+    return this.auth;
+  }
+
+  getStorage(): FirebaseStorage {
+    return this.storage;
+  }
+
+  /** Sobe um arquivo pro Storage e devolve a URL pública de download. */
+  async uploadArquivo(path: string, file: File | Blob): Promise<string> {
+    const storageRef = ref(this.storage, path);
+    await uploadBytes(storageRef, file);
+    return getDownloadURL(storageRef);
+  }
+
+  /** Chama uma Cloud Function (onCall) pelo nome. */
+  async chamarFuncao<T>(nome: string, dados: unknown): Promise<T> {
+    const fn = httpsCallable<unknown, T>(this.functions, nome);
+    const resultado = await fn(dados);
+    return resultado.data;
   }
 
   /**

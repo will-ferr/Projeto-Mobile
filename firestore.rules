@@ -1,0 +1,46 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Registro de cadastro/login (chave = uid do Firebase Auth).
+    match /usuarios/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Perfil e créditos são documentos cuja chave é o próprio uid.
+    match /profiles/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /creditos/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Posts, agendamentos e redes conectadas têm id próprio; o dono é
+    // identificado pelo campo id_usuario dentro do documento.
+    match /posts/{id} {
+      allow read, update, delete: if request.auth != null && resource.data.id_usuario == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.id_usuario == request.auth.uid;
+    }
+    match /agendamentos/{id} {
+      allow read, update, delete: if request.auth != null && resource.data.id_usuario == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.id_usuario == request.auth.uid;
+    }
+    match /redes_conectadas/{id} {
+      allow read, update, delete: if request.auth != null && resource.data.id_usuario == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.id_usuario == request.auth.uid;
+    }
+
+    // Geração de mídia (fal.ai/Leonardo.ai) só é tocada pelas Cloud
+    // Functions, via Admin SDK — que ignora estas regras. Bloqueia
+    // qualquer acesso direto do app.
+    match /geracoes_midia/{id} {
+      allow read, write: if false;
+    }
+
+    // Usado só pelo diagnóstico de conexão (FirebaseService.verificarConexao).
+    match /diagnostico_conexao/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}
