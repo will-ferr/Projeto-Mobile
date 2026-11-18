@@ -1,7 +1,6 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
-import { SupabaseService } from '../services/supabase.service';
 import { StudioService } from '../services/studio.service';
 import { StudioConfig, TipoMidia } from '../models/models';
 
@@ -15,9 +14,6 @@ type FaseResultado = 'gerando-imagem' | 'concluido' | 'erro';
 })
 export class CriarPage {
   etapa = 1;
-
-  arquivoSelecionado: File | null = null;
-  previewUrl: string | null = null;
 
   tipo: TipoMidia = 'banner';
   nomeProduto = '';
@@ -34,47 +30,19 @@ export class CriarPage {
   ];
 
   constructor(
-    private supabase: SupabaseService,
     private studio: StudioService,
     private router: Router,
     private toastCtrl: ToastController,
     private loadingCtrl: LoadingController
   ) {}
 
-  onArquivoSelecionado(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const arquivo = input.files?.[0];
-    if (!arquivo) {
-      return;
-    }
-    this.arquivoSelecionado = arquivo;
-    this.previewUrl = URL.createObjectURL(arquivo);
-  }
-
-  voltar(): void {
-    if (this.etapa > 1) {
-      this.etapa -= 1;
-    }
-  }
-
   async avancar(): Promise<void> {
-    if (this.etapa === 1) {
-      if (!this.arquivoSelecionado) {
-        await this.mostrarToast('Selecione uma foto do produto para continuar.');
-        return;
-      }
-      this.etapa = 2;
+    if (!this.nomeProduto.trim()) {
+      await this.mostrarToast('Informe o nome do produto.');
       return;
     }
-
-    if (this.etapa === 2) {
-      if (!this.nomeProduto.trim()) {
-        await this.mostrarToast('Informe o nome do produto.');
-        return;
-      }
-      this.etapa = 3;
-      await this.gerarImagem();
-    }
+    this.etapa = 2;
+    await this.gerarImagem();
   }
 
   private montarConfig(): StudioConfig {
@@ -92,13 +60,7 @@ export class CriarPage {
     await loading.present();
 
     try {
-      const user = await this.supabase.getCurrentUser();
-      if (!user || !this.arquivoSelecionado) {
-        return;
-      }
-
-      const path = await this.studio.enviarFotoOriginal(user.id, this.arquivoSelecionado);
-      this.geracaoId = await this.studio.criarGeracao(this.tipo, [path], this.montarConfig());
+      this.geracaoId = await this.studio.criarGeracao(this.tipo, this.montarConfig());
 
       const resultado = await this.studio.gerarPreviewImagem(this.geracaoId);
       if ('error' in resultado) {
@@ -107,11 +69,11 @@ export class CriarPage {
 
       this.imagemGeradaUrl = resultado.url;
       this.fase = 'concluido';
-      this.etapa = 4;
+      this.etapa = 3;
     } catch (err: any) {
       this.mensagemErro = err?.message ?? 'Não foi possível gerar a mídia.';
       this.fase = 'erro';
-      this.etapa = 4;
+      this.etapa = 3;
     } finally {
       await loading.dismiss();
     }
@@ -119,8 +81,6 @@ export class CriarPage {
 
   recomecar(): void {
     this.etapa = 1;
-    this.arquivoSelecionado = null;
-    this.previewUrl = null;
     this.tipo = 'banner';
     this.nomeProduto = '';
     this.slides = '3';

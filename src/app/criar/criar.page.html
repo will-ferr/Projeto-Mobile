@@ -15,30 +15,15 @@
       <div class="step-bar" [class.active]="etapa >= 1"></div>
       <div class="step-bar" [class.active]="etapa >= 2"></div>
       <div class="step-bar" [class.active]="etapa >= 3"></div>
-      <div class="step-bar" [class.active]="etapa >= 4"></div>
     </div>
     <div class="steps-labels">
-      <span [class.active]="etapa === 1">1. Enviar foto</span>
-      <span [class.active]="etapa === 2">2. Formato e estilo</span>
-      <span [class.active]="etapa === 3">3. Gerando</span>
-      <span [class.active]="etapa === 4">4. Resultado</span>
+      <span [class.active]="etapa === 1">1. Formato e estilo</span>
+      <span [class.active]="etapa === 2">2. Gerando</span>
+      <span [class.active]="etapa === 3">3. Resultado</span>
     </div>
 
     <!-- Etapa 1 -->
     <div *ngIf="etapa === 1" class="step-card">
-      <label class="upload-zone" for="input-foto">
-        <ion-icon name="cloud-upload-outline"></ion-icon>
-        <ng-container *ngIf="!previewUrl">
-          <p class="upload-title">Arraste fotos do produto ou toque aqui</p>
-          <p class="upload-subtitle">PNG ou JPG até 10MB</p>
-        </ng-container>
-        <img *ngIf="previewUrl" [src]="previewUrl" class="upload-preview" alt="Prévia do produto" />
-      </label>
-      <input id="input-foto" type="file" accept="image/png,image/jpeg" hidden (change)="onArquivoSelecionado($event)" />
-    </div>
-
-    <!-- Etapa 2 -->
-    <div *ngIf="etapa === 2" class="step-card">
       <h3>Formato</h3>
       <div class="option-grid">
         <div *ngFor="let f of formatos" class="option-tile" [class.selected]="tipo === f.valor" (click)="tipo = f.valor">
@@ -65,16 +50,16 @@
       </ng-container>
     </div>
 
-    <!-- Etapa 3: gerando (a UI só passa por aqui rapidamente, o spinner principal é o ion-loading) -->
-    <div *ngIf="etapa === 3" class="step-card result-card">
+    <!-- Etapa 2: gerando (a UI só passa por aqui rapidamente, o spinner principal é o ion-loading) -->
+    <div *ngIf="etapa === 2" class="step-card result-card">
       <div class="result-loading">
         <ion-spinner name="crescent"></ion-spinner>
         <p>Gerando sua mídia com IA...</p>
       </div>
     </div>
 
-    <!-- Etapa 4 -->
-    <div *ngIf="etapa === 4" class="step-card result-card">
+    <!-- Etapa 3 -->
+    <div *ngIf="etapa === 3" class="step-card result-card">
       <div *ngIf="fase === 'erro'" class="result-error">
         <ion-icon name="alert-circle" color="danger"></ion-icon>
         <h3>Algo deu errado</h3>
@@ -91,9 +76,8 @@
       </div>
     </div>
 
-    <div class="step-actions" *ngIf="etapa < 3">
-      <ion-button fill="clear" (click)="voltar()" [disabled]="etapa === 1">Voltar</ion-button>
-      <ion-button (click)="avancar()">Continuar</ion-button>
+    <div class="step-actions" *ngIf="etapa === 1">
+      <ion-button expand="block" (click)="avancar()">Gerar com IA</ion-button>
     </div>
   </div>
 </ion-content>

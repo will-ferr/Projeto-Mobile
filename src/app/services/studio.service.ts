@@ -3,8 +3,6 @@ import { addDoc, collection, doc, getDoc, runTransaction, serverTimestamp, updat
 import { StudioConfig, TipoMidia } from '../models/models';
 import { FirebaseService } from './firebase.service';
 
-const PASTA_ORIGINAIS = 'produtos-originais';
-const PASTA_GERADAS = 'midias-geradas';
 const WORKER_URL = 'https://insolit-studio-worker.jdopropio.workers.dev';
 
 type GerarPreviewResultado = { url: string; urls: string[]; creditosImagem: number } | { error: string };
@@ -12,8 +10,14 @@ type GerarPreviewResultado = { url: string; urls: string[]; creditosImagem: numb
 /**
  * Client do fluxo de criação de mídia (Studio). A geração de imagem roda no
  * Cloudflare Worker (Workers AI, modelo Flux) — único lugar que guarda um
- * segredo (o token da conta Cloudflare). Créditos, geracoes_midia e o
- * upload da imagem final são feitos direto pelo app no Firestore/Storage.
+ * segredo (o token da conta Cloudflare). Créditos e geracoes_midia são
+ * feitos direto pelo app no Firestore.
+ *
+ * Sem Firebase Storage (passou a exigir plano pago também) — a imagem
+ * gerada é guardada como data URI (base64) direto no campo `preview_url`
+ * do Firestore. Cabe tranquilo no limite de 1MB por documento (uma
+ * imagem do Flux fica em ~350-500KB); só a primeira imagem de um
+ * carrossel é persistida, as demais só existem na resposta dessa chamada.
  *
  * Não há geração de vídeo nesse momento (a fal.ai, que fazia isso, saiu de
  * cena junto com o Supabase; o Workers AI não tem modelo de vídeo).
@@ -24,14 +28,7 @@ type GerarPreviewResultado = { url: string; urls: string[]; creditosImagem: numb
 export class StudioService {
   constructor(private firebase: FirebaseService) {}
 
-  /** Envia a foto original do produto pro Storage e devolve a URL de download. */
-  async enviarFotoOriginal(userId: string, file: File): Promise<string> {
-    const extensao = file.name.split('.').pop() ?? 'jpg';
-    const path = `${PASTA_ORIGINAIS}/${userId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${extensao}`;
-    return this.firebase.uploadArquivo(path, file);
-  }
-
-  async criarGeracao(tipo: TipoMidia, fotos: string[], config: StudioConfig): Promise<string> {
+  async criarGeracao(tipo: TipoMidia, config: StudioConfig): Promise<string> {
     const user = await this.firebase.getCurrentUser();
     if (!user) {
       throw new Error('Não autenticado.');
@@ -41,8 +38,6 @@ export class StudioService {
       tipo_midia: tipo,
       status: 'pendente',
       titulo: config?.nomeProduto ?? null,
-      foto_original_url: fotos[0] ?? null,
-      fotos_originais: fotos,
       preview_url: null,
       config: config ?? {},
       erro: null,
@@ -96,10 +91,7 @@ export class StudioService {
             throw new Error(json.error ?? 'A IA não retornou imagem.');
           }
 
-          const blob = this.base64ParaBlob(json.imagemBase64);
-          const path = `${PASTA_GERADAS}/${user.id}/${geracaoId}/preview-${i}-${Date.now()}.jpg`;
-          const url = await this.firebase.uploadArquivo(path, blob);
-          urls.push(url);
+          urls.push(`data:image/jpeg;base64,${json.imagemBase64}`);
           gastos += 1;
         } catch (e) {
           await this.devolverCreditoImagem(user.id);
@@ -164,8 +156,4 @@ export class StudioService {
     return partes.filter(Boolean).join(' ');
   }
 
-  private base64ParaBlob(base64: string, contentType = 'image/jpeg'): Blob {
-    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-    return new Blob([bytes], { type: contentType });
-  }
 }

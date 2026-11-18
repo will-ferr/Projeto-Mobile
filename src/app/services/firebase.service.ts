@@ -10,7 +10,6 @@ import {
   UserCredential
 } from 'firebase/auth';
 import { collection, doc, Firestore, getDocs, getFirestore, limit, query, serverTimestamp, setDoc } from 'firebase/firestore';
-import { FirebaseStorage, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { FIREBASE_CONFIG } from '../../environments/firebase-credentials';
 
 export type StatusConexaoFirebase = {
@@ -24,10 +23,14 @@ export type StatusConexaoFirebase = {
 export type AppUser = { id: string; email: string | null };
 
 /**
- * Conexão com o projeto Firebase (app-login-5c7f3) — Auth + Firestore +
- * Storage. Desde 14/11/2026, quando o projeto Supabase de produção saiu do
- * ar (DNS parou de resolver), este é o backend real do app; o
- * SupabaseService virou uma fachada que lê/escreve neste Firestore.
+ * Conexão com o projeto Firebase (app-login-5c7f3) — Auth + Firestore.
+ * Desde 14/11/2026, quando o projeto Supabase de produção saiu do ar (DNS
+ * parou de resolver), este é o backend real do app; o SupabaseService
+ * virou uma fachada que lê/escreve neste Firestore.
+ *
+ * Sem Firebase Storage de propósito — passou a exigir o plano pago
+ * (Blaze) também, então imagens geradas (tela Criar) são guardadas como
+ * data URI direto no Firestore em vez de um arquivo no Storage.
  */
 @Injectable({
   providedIn: 'root'
@@ -36,14 +39,12 @@ export class FirebaseService {
   private readonly app: FirebaseApp;
   private readonly firestore: Firestore;
   private readonly auth: Auth;
-  private readonly storage: FirebaseStorage;
   private readonly authPronto: Promise<void>;
 
   constructor() {
     this.app = initializeApp(FIREBASE_CONFIG);
     this.firestore = getFirestore(this.app);
     this.auth = getAuth(this.app);
-    this.storage = getStorage(this.app);
 
     console.info(`[Firebase] app inicializado — projectId=${FIREBASE_CONFIG.projectId}`);
 
@@ -93,17 +94,6 @@ export class FirebaseService {
 
   getFirebaseAuth(): Auth {
     return this.auth;
-  }
-
-  getStorage(): FirebaseStorage {
-    return this.storage;
-  }
-
-  /** Sobe um arquivo pro Storage e devolve a URL pública de download. */
-  async uploadArquivo(path: string, file: File | Blob): Promise<string> {
-    const storageRef = ref(this.storage, path);
-    await uploadBytes(storageRef, file);
-    return getDownloadURL(storageRef);
   }
 
   /** ID token do usuário logado — usado pra autenticar chamadas ao Cloudflare Worker (Studio). */
