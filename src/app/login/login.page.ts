@@ -63,12 +63,9 @@ export class LoginPage implements OnInit {
         await this.firebase.salvarUsuario(user.id, email, { novoCadastro: this.modoCadastro });
       }
 
-      if (this.modoCadastro) {
-        await this.mostrarToast('Conta criada! Verifique seu e-mail para confirmar o cadastro.');
-        this.modoCadastro = false;
-      } else {
-        this.router.navigateByUrl('/tabs/inicio', { replaceUrl: true });
-      }
+      // O Firebase já autentica na hora do cadastro (sem exigir confirmação
+      // de e-mail), então cadastro e login seguem direto pro app.
+      this.router.navigateByUrl('/tabs/inicio', { replaceUrl: true });
     } catch (err: any) {
       await this.mostrarToast(err?.message ?? 'Não foi possível concluir a operação.');
     } finally {
