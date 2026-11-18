@@ -362,3 +362,44 @@ Início, Créditos (assinar plano), Minha Galeria, Piloto Automático
 (conectar rede, agendar) — tudo via Firestore, já publicado no PWA
 (https://app-login-5c7f3.web.app). Só a tela **Criar** (geração de
 imagem/vídeo) depende dos 2 pendentes acima.
+
+## 11. Criar migrado de novo: Cloud Functions → Cloudflare Workers AI
+
+O usuário não queria colocar cartão pra habilitar o plano Blaze do
+Firebase (exigido só pra publicar Cloud Functions). Em 18/11/2026, a tela
+Criar foi migrada de novo, dessa vez pra usar o **Workers AI do
+Cloudflare** (grátis, sem cartão) em vez de Cloud Functions/fal.ai/
+Leonardo.ai:
+
+- **`cloudflare-worker/`** (novo): um Worker único (`insolit-studio-worker`,
+  publicado em `https://insolit-studio-worker.jdopropio.workers.dev`).
+  Verifica o ID token do Firebase Auth do chamador (via `jose`, contra o
+  JWKS público do Google/Firebase — sem precisar do Admin SDK) e, se
+  válido, chama a API REST do Workers AI (`@cf/black-forest-labs/
+  flux-1-schnell`) com um token da conta Cloudflare (secret do Worker,
+  nunca no navegador: `npx wrangler secret put CLOUDFLARE_API_TOKEN`).
+  Devolve a imagem em base64 (JPEG). Esse modelo só aceita `prompt` (sem
+  `width`/`height`).
+- **Créditos, `geracoes_midia` e upload da imagem gerada** deixaram de
+  passar por qualquer function — o app faz tudo direto no Firestore/
+  Storage (`StudioService`), já que o Worker só precisa fazer a parte que
+  exige segredo (chamar a IA). `firestore.rules`/`storage.rules`
+  atualizadas: `geracoes_midia` e `midias-geradas/` agora são acessíveis
+  pelo próprio dono (antes só pelas Cloud Functions).
+- **Sem geração de vídeo** nesse momento: a fal.ai (que fazia Kling/
+  MiniMax) saiu de cena, e o Workers AI não tem modelo de vídeo. Removi
+  as opções "Vídeo UGC"/"Vídeo 3D" da tela Criar (ficou só banner/
+  carrossel) e os métodos de vídeo do `StudioService`, pra não deixar
+  botão quebrado. Se precisar de vídeo de novo, é outra integração.
+- **Sem remoção de fundo** (birefnet) também — o Workers AI não tem
+  modelo equivalente no catálogo; a imagem gerada não recorta o produto
+  do fundo antes.
+- `functions/` (Firebase Cloud Functions) e `supabase/functions/`
+  ficaram como histórico, sem uso — nenhum dos dois foi apagado, só
+  pararam de ser chamados pelo app.
+
+**Pendente (só o usuário consegue fazer)**: ativar o Firebase Storage no
+Console (Storage → "Primeiros passos") — ainda não tinha sido
+provisionado; sem isso, o upload de foto/imagem gerada falha. Depois
+disso, publicar `storage.rules` (`npx firebase-tools deploy --only
+storage:rules`).

@@ -75,8 +75,6 @@ export interface StudioConfig {
   movimento?: string;
   luz?: string;
   previewPaths?: string[];
-  /** Qual IA usa pra gerar a imagem; escolhido pelo usuário na tela Criar. */
-  provedorImagem?: 'fal' | 'leonardo';
 }
 
 export type StatusGeracao = 'pendente' | 'processando' | 'concluido' | 'erro';

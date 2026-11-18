@@ -10,10 +10,13 @@ service firebase.storage {
         && request.resource.contentType.matches('image/.*');
     }
 
-    // Mídia gerada (preview/vídeo final) só é escrita pelas Cloud Functions
-    // (Admin SDK, ignora estas regras); o app só recebe a URL assinada.
-    match /midias-geradas/{allPaths=**} {
-      allow read, write: if false;
+    // Imagem gerada (Cloudflare Workers AI): o app sobe direto no Storage
+    // depois que o Worker devolve a imagem em base64.
+    match /midias-geradas/{userId}/{allPaths=**} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
     }
   }
 }

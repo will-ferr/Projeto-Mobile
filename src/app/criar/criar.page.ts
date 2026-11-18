@@ -5,7 +5,7 @@ import { SupabaseService } from '../services/supabase.service';
 import { StudioService } from '../services/studio.service';
 import { StudioConfig, TipoMidia } from '../models/models';
 
-type FaseResultado = 'gerando-imagem' | 'imagem-pronta' | 'renderizando-video' | 'concluido' | 'erro';
+type FaseResultado = 'gerando-imagem' | 'concluido' | 'erro';
 
 @Component({
   selector: 'app-criar',
@@ -18,29 +18,20 @@ export class CriarPage {
 
   arquivoSelecionado: File | null = null;
   previewUrl: string | null = null;
-  removerFundo = true;
 
   tipo: TipoMidia = 'banner';
   nomeProduto = '';
   slides = '3';
-  provedorImagem: 'fal' | 'leonardo' = 'fal';
 
   geracaoId: string | null = null;
   fase: FaseResultado = 'gerando-imagem';
   imagemGeradaUrl: string | null = null;
-  videoGeradoUrl: string | null = null;
   mensagemErro: string | null = null;
 
   readonly formatos: { valor: TipoMidia; nome: string; icone: string }[] = [
     { valor: 'banner', nome: 'Banner', icone: 'image-outline' },
-    { valor: 'carrossel', nome: 'Carrossel', icone: 'copy-outline' },
-    { valor: 'video_ugc', nome: 'Vídeo UGC', icone: 'videocam-outline' },
-    { valor: 'video_3d', nome: 'Vídeo 3D', icone: 'cube-outline' }
+    { valor: 'carrossel', nome: 'Carrossel', icone: 'copy-outline' }
   ];
-
-  get ehVideo(): boolean {
-    return this.tipo === 'video_ugc' || this.tipo === 'video_3d';
-  }
 
   constructor(
     private supabase: SupabaseService,
@@ -90,15 +81,14 @@ export class CriarPage {
     return {
       tipo: this.tipo,
       nomeProduto: this.nomeProduto.trim(),
-      slides: this.tipo === 'carrossel' ? this.slides : undefined,
-      provedorImagem: this.provedorImagem
+      slides: this.tipo === 'carrossel' ? this.slides : undefined
     };
   }
 
   private async gerarImagem(): Promise<void> {
     this.fase = 'gerando-imagem';
     this.mensagemErro = null;
-    const loading = await this.loadingCtrl.create({ message: 'Removendo fundo e gerando imagem com IA...' });
+    const loading = await this.loadingCtrl.create({ message: 'Gerando imagem com IA...' });
     await loading.present();
 
     try {
@@ -116,7 +106,7 @@ export class CriarPage {
       }
 
       this.imagemGeradaUrl = resultado.url;
-      this.fase = this.ehVideo ? 'imagem-pronta' : 'concluido';
+      this.fase = 'concluido';
       this.etapa = 4;
     } catch (err: any) {
       this.mensagemErro = err?.message ?? 'Não foi possível gerar a mídia.';
@@ -127,52 +117,16 @@ export class CriarPage {
     }
   }
 
-  async gerarVideo(): Promise<void> {
-    if (!this.geracaoId) {
-      return;
-    }
-    this.fase = 'renderizando-video';
-    this.mensagemErro = null;
-    const loading = await this.loadingCtrl.create({ message: 'Renderizando vídeo com IA... isso pode levar alguns minutos.' });
-    await loading.present();
-
-    try {
-      const inicio = await this.studio.iniciarVideoFinal(this.geracaoId);
-      if ('error' in inicio) {
-        throw new Error(inicio.error);
-      }
-
-      const resultado = await this.studio.aguardarVideoFinal(this.geracaoId, inicio.requestId);
-      if ('error' in resultado) {
-        throw new Error(resultado.error);
-      }
-      if (resultado.status !== 'concluido') {
-        throw new Error('Tempo limite ao renderizar o vídeo.');
-      }
-
-      this.videoGeradoUrl = resultado.url;
-      this.fase = 'concluido';
-    } catch (err: any) {
-      this.mensagemErro = err?.message ?? 'Não foi possível renderizar o vídeo.';
-      this.fase = 'erro';
-    } finally {
-      await loading.dismiss();
-    }
-  }
-
   recomecar(): void {
     this.etapa = 1;
     this.arquivoSelecionado = null;
     this.previewUrl = null;
-    this.removerFundo = true;
     this.tipo = 'banner';
     this.nomeProduto = '';
     this.slides = '3';
-    this.provedorImagem = 'fal';
     this.geracaoId = null;
     this.fase = 'gerando-imagem';
     this.imagemGeradaUrl = null;
-    this.videoGeradoUrl = null;
     this.mensagemErro = null;
   }
 

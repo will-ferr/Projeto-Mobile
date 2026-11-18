@@ -1,0 +1,10 @@
+name = "insolit-studio-worker"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+
+# CLOUDFLARE_ACCOUNT_ID não é segredo (é só um id), por isso fica aqui.
+# CLOUDFLARE_API_TOKEN é segredo de verdade — nunca vai nesse arquivo.
+# Configure com: npx wrangler secret put CLOUDFLARE_API_TOKEN
+[vars]
+FIREBASE_PROJECT_ID = "app-login-5c7f3"
+CLOUDFLARE_ACCOUNT_ID = "b677c330f1bee11398cc63341d15d303"

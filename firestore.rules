@@ -30,11 +30,12 @@ service cloud.firestore {
       allow create: if request.auth != null && request.resource.data.id_usuario == request.auth.uid;
     }
 
-    // Geração de mídia (fal.ai/Leonardo.ai) só é tocada pelas Cloud
-    // Functions, via Admin SDK — que ignora estas regras. Bloqueia
-    // qualquer acesso direto do app.
+    // Geração de mídia (Cloudflare Workers AI): o app lê/escreve direto do
+    // Firestore (o Worker só faz a parte que exige segredo — gerar a
+    // imagem). Dono identificado pelo campo user_id dentro do documento.
     match /geracoes_midia/{id} {
-      allow read, write: if false;
+      allow read, update, delete: if request.auth != null && resource.data.user_id == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.user_id == request.auth.uid;
     }
 
     // Usado só pelo diagnóstico de conexão (FirebaseService.verificarConexao).

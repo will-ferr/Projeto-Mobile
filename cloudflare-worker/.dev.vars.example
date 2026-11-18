@@ -1,0 +1,6 @@
+# Copie para ".dev.vars" (ignorado pelo git) pra testar localmente com
+# "npm run dev". Pra publicar de verdade, use:
+#   npx wrangler secret put CLOUDFLARE_API_TOKEN
+# (o secret publicado NUNCA vem desse arquivo — é só pro ambiente local)
+
+CLOUDFLARE_API_TOKEN=

@@ -35,11 +35,6 @@
         <img *ngIf="previewUrl" [src]="previewUrl" class="upload-preview" alt="Prévia do produto" />
       </label>
       <input id="input-foto" type="file" accept="image/png,image/jpeg" hidden (change)="onArquivoSelecionado($event)" />
-
-      <ion-item lines="none" class="checkbox-item">
-        <ion-checkbox slot="start" [(ngModel)]="removerFundo"></ion-checkbox>
-        <ion-label>Remover fundo automaticamente com IA</ion-label>
-      </ion-item>
     </div>
 
     <!-- Etapa 2 -->
@@ -68,18 +63,6 @@
           </ion-select>
         </ion-item>
       </ng-container>
-
-      <h3>IA de geração de imagem</h3>
-      <div class="option-grid">
-        <div class="option-tile" [class.selected]="provedorImagem === 'fal'" (click)="provedorImagem = 'fal'">
-          <ion-icon name="flash-outline"></ion-icon>
-          <span>Fal.ai</span>
-        </div>
-        <div class="option-tile" [class.selected]="provedorImagem === 'leonardo'" (click)="provedorImagem = 'leonardo'">
-          <ion-icon name="color-palette-outline"></ion-icon>
-          <span>Leonardo.ai</span>
-        </div>
-      </div>
     </div>
 
     <!-- Etapa 3: gerando (a UI só passa por aqui rapidamente, o spinner principal é o ion-loading) -->
@@ -99,27 +82,10 @@
         <ion-button expand="block" fill="outline" (click)="recomecar()">Tentar novamente</ion-button>
       </div>
 
-      <div *ngIf="fase === 'imagem-pronta'" class="result-success">
-        <ion-icon name="checkmark-circle" color="success"></ion-icon>
-        <h3>Imagem gerada! Aprovar para renderizar o vídeo?</h3>
-        <img [src]="imagemGeradaUrl" alt="Prévia gerada" />
-        <ion-button expand="block" (click)="gerarVideo()">
-          <ion-icon slot="start" name="videocam-outline"></ion-icon>
-          Gerar vídeo com IA
-        </ion-button>
-        <ion-button expand="block" fill="clear" (click)="recomecar()">Criar outra mídia</ion-button>
-      </div>
-
-      <div *ngIf="fase === 'renderizando-video'" class="result-loading">
-        <ion-spinner name="crescent"></ion-spinner>
-        <p>Renderizando vídeo com IA... isso pode levar alguns minutos.</p>
-      </div>
-
       <div *ngIf="fase === 'concluido'" class="result-success">
         <ion-icon name="checkmark-circle" color="success"></ion-icon>
         <h3>Mídia gerada com sucesso!</h3>
-        <img *ngIf="!videoGeradoUrl && imagemGeradaUrl" [src]="imagemGeradaUrl" alt="Resultado gerado" />
-        <video *ngIf="videoGeradoUrl" [src]="videoGeradoUrl" controls playsinline class="result-video"></video>
+        <img *ngIf="imagemGeradaUrl" [src]="imagemGeradaUrl" alt="Resultado gerado" />
         <ion-button expand="block" (click)="irParaGaleria()">Ver na galeria</ion-button>
         <ion-button expand="block" fill="clear" (click)="recomecar()">Criar outra mídia</ion-button>
       </div>

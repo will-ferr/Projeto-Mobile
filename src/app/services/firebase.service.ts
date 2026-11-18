@@ -11,7 +11,6 @@ import {
 } from 'firebase/auth';
 import { collection, doc, Firestore, getDocs, getFirestore, limit, query, serverTimestamp, setDoc } from 'firebase/firestore';
 import { FirebaseStorage, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
-import { Functions, getFunctions, httpsCallable } from 'firebase/functions';
 import { FIREBASE_CONFIG } from '../../environments/firebase-credentials';
 
 export type StatusConexaoFirebase = {
@@ -38,7 +37,6 @@ export class FirebaseService {
   private readonly firestore: Firestore;
   private readonly auth: Auth;
   private readonly storage: FirebaseStorage;
-  private readonly functions: Functions;
   private readonly authPronto: Promise<void>;
 
   constructor() {
@@ -46,7 +44,6 @@ export class FirebaseService {
     this.firestore = getFirestore(this.app);
     this.auth = getAuth(this.app);
     this.storage = getStorage(this.app);
-    this.functions = getFunctions(this.app);
 
     console.info(`[Firebase] app inicializado — projectId=${FIREBASE_CONFIG.projectId}`);
 
@@ -109,11 +106,10 @@ export class FirebaseService {
     return getDownloadURL(storageRef);
   }
 
-  /** Chama uma Cloud Function (onCall) pelo nome. */
-  async chamarFuncao<T>(nome: string, dados: unknown): Promise<T> {
-    const fn = httpsCallable<unknown, T>(this.functions, nome);
-    const resultado = await fn(dados);
-    return resultado.data;
+  /** ID token do usuário logado — usado pra autenticar chamadas ao Cloudflare Worker (Studio). */
+  async getIdToken(): Promise<string | null> {
+    await this.authPronto;
+    return this.auth.currentUser?.getIdToken() ?? null;
   }
 
   /**
