@@ -86,9 +86,16 @@ export class StudioService {
             headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({ prompt })
           });
-          const json = (await res.json()) as { imagemBase64?: string; error?: string };
+          const texto = await res.text();
+          let json: { imagemBase64?: string; error?: string } = {};
+          try {
+            json = JSON.parse(texto);
+          } catch {
+            // Resposta não era JSON (ex.: página de erro do Cloudflare) — segue com json vazio,
+            // o erro abaixo usa o status HTTP em vez de uma mensagem de parse confusa.
+          }
           if (!res.ok || !json.imagemBase64) {
-            throw new Error(json.error ?? 'A IA não retornou imagem.');
+            throw new Error(json.error ?? `Falha ao gerar imagem (HTTP ${res.status}).`);
           }
 
           urls.push(`data:image/jpeg;base64,${json.imagemBase64}`);

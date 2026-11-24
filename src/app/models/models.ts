@@ -76,22 +76,3 @@ export interface StudioConfig {
   luz?: string;
   previewPaths?: string[];
 }
-
-export type StatusGeracao = 'pendente' | 'processando' | 'concluido' | 'erro';
-
-export interface GeracaoMidia {
-  id: string;
-  user_id: string;
-  status: StatusGeracao;
-  tipo_midia: TipoMidia;
-  titulo: string | null;
-  foto_original_url: string | null;
-  fotos_originais: string[];
-  preview_url: string | null;
-  midia_final_url: string | null;
-  copies: Record<string, string>;
-  config: StudioConfig;
-  erro: string | null;
-  created_at: string;
-  updated_at: string;
-}
