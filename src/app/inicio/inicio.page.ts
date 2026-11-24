@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { SupabaseService } from '../services/supabase.service';
+import { TemaService } from '../services/tema.service';
 import { Agendamento, Post, RedeConectada, RedeSocial } from '../models/models';
 
 interface RedeSocialItem {
@@ -33,7 +34,7 @@ export class InicioPage implements OnInit {
     { rede: 'whatsapp', nome: 'WhatsApp', icone: 'logo-whatsapp' }
   ];
 
-  constructor(private supabase: SupabaseService, private router: Router) {}
+  constructor(private supabase: SupabaseService, public tema: TemaService, private router: Router) {}
 
   ngOnInit(): void {
     this.carregarDados();

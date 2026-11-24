@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { AlertController } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { SupabaseService } from '../services/supabase.service';
+import { TemaService } from '../services/tema.service';
 import { Post, TipoPost } from '../models/models';
 
 type Filtro = 'todos' | TipoPost;
@@ -19,7 +20,12 @@ export class MinhaPage implements OnInit {
   pastas: string[] = [];
   carregando = true;
 
-  constructor(private supabase: SupabaseService, private alertCtrl: AlertController, private router: Router) {}
+  constructor(
+    private supabase: SupabaseService,
+    public tema: TemaService,
+    private alertCtrl: AlertController,
+    private router: Router
+  ) {}
 
   ngOnInit(): void {
     this.carregarPosts();

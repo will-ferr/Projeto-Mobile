@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { AlertController, ToastController } from '@ionic/angular';
 import { SupabaseService } from '../services/supabase.service';
+import { TemaService } from '../services/tema.service';
 import { Agendamento, RedeConectada, RedeSocial } from '../models/models';
 
 interface RedeSocialConfig {
@@ -32,6 +33,7 @@ export class PilotoPage implements OnInit {
 
   constructor(
     private supabase: SupabaseService,
+    public tema: TemaService,
     private alertCtrl: AlertController,
     private toastCtrl: ToastController
   ) {}

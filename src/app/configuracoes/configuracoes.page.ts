@@ -3,9 +3,8 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
 import { SupabaseService } from '../services/supabase.service';
+import { TemaService } from '../services/tema.service';
 import { Profile } from '../models/models';
-
-const CHAVE_TEMA = 'insolit-tema-claro';
 
 @Component({
   selector: 'app-configuracoes',
@@ -16,12 +15,12 @@ const CHAVE_TEMA = 'insolit-tema-claro';
 export class ConfiguracoesPage implements OnInit {
   form: FormGroup;
   email = '';
-  temaClaro = false;
   private perfilAtual: Profile | null = null;
 
   constructor(
     private fb: FormBuilder,
     private supabase: SupabaseService,
+    public tema: TemaService,
     private router: Router,
     private loadingCtrl: LoadingController,
     private toastCtrl: ToastController
@@ -33,8 +32,6 @@ export class ConfiguracoesPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.temaClaro = localStorage.getItem(CHAVE_TEMA) === 'true';
-    this.aplicarTema();
     this.carregarPerfil();
   }
 
@@ -49,16 +46,6 @@ export class ConfiguracoesPage implements OnInit {
       nome_completo: this.perfilAtual?.nome_completo ?? '',
       telefone: this.perfilAtual?.telefone ?? ''
     });
-  }
-
-  alternarTema(): void {
-    this.temaClaro = !this.temaClaro;
-    localStorage.setItem(CHAVE_TEMA, String(this.temaClaro));
-    this.aplicarTema();
-  }
-
-  private aplicarTema(): void {
-    document.body.classList.toggle('light-theme', this.temaClaro);
   }
 
   async salvar(): Promise<void> {

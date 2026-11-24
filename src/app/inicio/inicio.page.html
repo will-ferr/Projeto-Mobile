@@ -2,8 +2,8 @@
   <ion-toolbar>
     <ion-title>Início</ion-title>
     <ion-buttons slot="end">
-      <ion-button routerLink="/tabs/configuracoes">
-        <ion-icon slot="icon-only" name="moon-outline"></ion-icon>
+      <ion-button (click)="tema.alternar()">
+        <ion-icon slot="icon-only" [name]="tema.temaClaro ? 'sunny-outline' : 'moon-outline'"></ion-icon>
       </ion-button>
       <ion-avatar class="header-avatar" routerLink="/tabs/configuracoes">
         {{ inicial }}

@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { AlertController, LoadingController, ToastController } from '@ionic/angular';
 import { SupabaseService } from '../services/supabase.service';
+import { TemaService } from '../services/tema.service';
 import { Creditos, Plano, Profile } from '../models/models';
 
 @Component({
@@ -16,6 +17,7 @@ export class CreditosPage implements OnInit {
 
   constructor(
     private supabase: SupabaseService,
+    public tema: TemaService,
     private alertCtrl: AlertController,
     private loadingCtrl: LoadingController,
     private toastCtrl: ToastController

@@ -2,8 +2,8 @@
   <ion-toolbar>
     <ion-title>Configurações</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="alternarTema()">
-        <ion-icon slot="icon-only" [name]="temaClaro ? 'sunny-outline' : 'moon-outline'"></ion-icon>
+      <ion-button (click)="tema.alternar()">
+        <ion-icon slot="icon-only" [name]="tema.temaClaro ? 'sunny-outline' : 'moon-outline'"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -29,9 +29,9 @@
             <ion-input formControlName="telefone" type="tel" placeholder="(00) 00000-0000"></ion-input>
           </ion-item>
 
-          <ion-item lines="none" class="theme-item" button (click)="alternarTema()">
+          <ion-item lines="none" class="theme-item" button (click)="tema.alternar()">
             <ion-label>Tema claro / escuro</ion-label>
-            <ion-icon slot="end" [name]="temaClaro ? 'sunny-outline' : 'moon-outline'"></ion-icon>
+            <ion-icon slot="end" [name]="tema.temaClaro ? 'sunny-outline' : 'moon-outline'"></ion-icon>
           </ion-item>
 
           <ion-button expand="block" type="submit" class="save-btn">Salvar alterações</ion-button>

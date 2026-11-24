@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { TemaService } from './services/tema.service';
 
 @Component({
   selector: 'app-root',
@@ -7,5 +8,7 @@ import { Component } from '@angular/core';
   standalone: false,
 })
 export class AppComponent {
-  constructor() {}
+  // Injetar aqui garante que o tema salvo é aplicado assim que o app abre,
+  // antes de qualquer página renderizar (TemaService é singleton).
+  constructor(private tema: TemaService) {}
 }

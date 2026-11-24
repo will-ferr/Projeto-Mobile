@@ -2,8 +2,8 @@
   <ion-toolbar>
     <ion-title>Criar Mídia</ion-title>
     <ion-buttons slot="end">
-      <ion-button>
-        <ion-icon slot="icon-only" name="moon-outline"></ion-icon>
+      <ion-button (click)="tema.alternar()">
+        <ion-icon slot="icon-only" [name]="tema.temaClaro ? 'sunny-outline' : 'moon-outline'"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>

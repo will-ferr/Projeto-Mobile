@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
 import { StudioService } from '../services/studio.service';
 import { SupabaseService } from '../services/supabase.service';
+import { TemaService } from '../services/tema.service';
 import { StudioConfig, TipoMidia, TipoPost } from '../models/models';
 
 type FaseResultado = 'gerando-imagem' | 'concluido' | 'erro';
@@ -36,6 +37,7 @@ export class CriarPage {
   constructor(
     private studio: StudioService,
     private supabase: SupabaseService,
+    public tema: TemaService,
     private router: Router,
     private toastCtrl: ToastController,
     private loadingCtrl: LoadingController
