@@ -24,6 +24,17 @@
 
     <!-- Etapa 1 -->
     <div *ngIf="etapa === 1" class="step-card">
+      <h3>Foto do produto (opcional)</h3>
+      <label class="upload-zone" for="input-foto">
+        <ion-icon name="cloud-upload-outline"></ion-icon>
+        <ng-container *ngIf="!previewUrl">
+          <p class="upload-title">Toque pra escolher uma foto, se quiser</p>
+          <p class="upload-subtitle">Ainda não influencia a imagem gerada pela IA — serve só de referência sua</p>
+        </ng-container>
+        <img *ngIf="previewUrl" [src]="previewUrl" class="upload-preview" alt="Prévia do produto" />
+      </label>
+      <input id="input-foto" type="file" accept="image/png,image/jpeg" hidden (change)="onArquivoSelecionado($event)" />
+
       <h3>Formato</h3>
       <div class="option-grid">
         <div *ngFor="let f of formatos" class="option-tile" [class.selected]="tipo === f.valor" (click)="tipo = f.valor">

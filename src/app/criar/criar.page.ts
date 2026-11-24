@@ -15,6 +15,9 @@ type FaseResultado = 'gerando-imagem' | 'concluido' | 'erro';
 export class CriarPage {
   etapa = 1;
 
+  arquivoSelecionado: File | null = null;
+  previewUrl: string | null = null;
+
   tipo: TipoMidia = 'banner';
   nomeProduto = '';
   slides = '3';
@@ -35,6 +38,16 @@ export class CriarPage {
     private toastCtrl: ToastController,
     private loadingCtrl: LoadingController
   ) {}
+
+  onArquivoSelecionado(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const arquivo = input.files?.[0];
+    if (!arquivo) {
+      return;
+    }
+    this.arquivoSelecionado = arquivo;
+    this.previewUrl = URL.createObjectURL(arquivo);
+  }
 
   async avancar(): Promise<void> {
     if (!this.nomeProduto.trim()) {
@@ -81,6 +94,8 @@ export class CriarPage {
 
   recomecar(): void {
     this.etapa = 1;
+    this.arquivoSelecionado = null;
+    this.previewUrl = null;
     this.tipo = 'banner';
     this.nomeProduto = '';
     this.slides = '3';
