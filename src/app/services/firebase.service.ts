@@ -9,7 +9,7 @@ import {
   signOut as firebaseSignOut,
   UserCredential
 } from 'firebase/auth';
-import { collection, doc, Firestore, getDocs, getFirestore, limit, query, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, doc, Firestore, getDocs, initializeFirestore, limit, query, serverTimestamp, setDoc } from 'firebase/firestore';
 import { FIREBASE_CONFIG } from '../../environments/firebase-credentials';
 
 export type StatusConexaoFirebase = {
@@ -43,7 +43,10 @@ export class FirebaseService {
 
   constructor() {
     this.app = initializeApp(FIREBASE_CONFIG);
-    this.firestore = getFirestore(this.app);
+    // ignoreUndefinedProperties: campos `undefined` (comuns em objetos opcionais
+    // do TypeScript, ex.: StudioConfig.slides quando não é carrossel) travariam
+    // o addDoc/setDoc com "Unsupported field value: undefined" sem isso.
+    this.firestore = initializeFirestore(this.app, { ignoreUndefinedProperties: true });
     this.auth = getAuth(this.app);
 
     console.info(`[Firebase] app inicializado — projectId=${FIREBASE_CONFIG.projectId}`);

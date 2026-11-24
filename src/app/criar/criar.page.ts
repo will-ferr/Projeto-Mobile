@@ -59,11 +59,11 @@ export class CriarPage {
   }
 
   private montarConfig(): StudioConfig {
-    return {
-      tipo: this.tipo,
-      nomeProduto: this.nomeProduto.trim(),
-      slides: this.tipo === 'carrossel' ? this.slides : undefined
-    };
+    const config: StudioConfig = { tipo: this.tipo, nomeProduto: this.nomeProduto.trim() };
+    if (this.tipo === 'carrossel') {
+      config.slides = this.slides;
+    }
+    return config;
   }
 
   private async gerarImagem(): Promise<void> {
