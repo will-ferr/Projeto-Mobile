@@ -2,7 +2,8 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
 import { StudioService } from '../services/studio.service';
-import { StudioConfig, TipoMidia } from '../models/models';
+import { SupabaseService } from '../services/supabase.service';
+import { StudioConfig, TipoMidia, TipoPost } from '../models/models';
 
 type FaseResultado = 'gerando-imagem' | 'concluido' | 'erro';
 
@@ -34,6 +35,7 @@ export class CriarPage {
 
   constructor(
     private studio: StudioService,
+    private supabase: SupabaseService,
     private router: Router,
     private toastCtrl: ToastController,
     private loadingCtrl: LoadingController
@@ -81,6 +83,17 @@ export class CriarPage {
       }
 
       this.imagemGeradaUrl = resultado.url;
+
+      const user = await this.supabase.getCurrentUser();
+      if (user) {
+        await this.supabase.criarPost({
+          id_usuario: user.id,
+          image_url: resultado.url,
+          tipo: this.tipo as TipoPost,
+          titulo: this.nomeProduto.trim()
+        });
+      }
+
       this.fase = 'concluido';
       this.etapa = 3;
     } catch (err: any) {
