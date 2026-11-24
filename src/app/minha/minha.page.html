@@ -12,10 +12,10 @@
 <ion-content [fullscreen]="true">
   <div class="page-content">
     <div class="filter-row">
-      <ion-chip [color]="filtro === 'todos' ? 'primary' : undefined" (click)="filtro = 'todos'">Todos</ion-chip>
-      <ion-chip [color]="filtro === 'video' ? 'primary' : undefined" (click)="filtro = 'video'">Vídeos</ion-chip>
-      <ion-chip [color]="filtro === 'carrossel' ? 'primary' : undefined" (click)="filtro = 'carrossel'">Carrosséis</ion-chip>
-      <ion-chip [color]="filtro === 'banner' ? 'primary' : undefined" (click)="filtro = 'banner'">Banners</ion-chip>
+      <ion-chip [color]="filtro === 'todos' ? 'primary' : undefined" (click)="selecionarFiltro('todos')">Todos</ion-chip>
+      <ion-chip [color]="filtro === 'video' ? 'primary' : undefined" (click)="selecionarFiltro('video')">Vídeos</ion-chip>
+      <ion-chip [color]="filtro === 'carrossel' ? 'primary' : undefined" (click)="selecionarFiltro('carrossel')">Carrosséis</ion-chip>
+      <ion-chip [color]="filtro === 'banner' ? 'primary' : undefined" (click)="selecionarFiltro('banner')">Banners</ion-chip>
     </div>
 
     <div class="toolbar-row">
@@ -34,7 +34,7 @@
     </div>
 
     <div class="gallery-panel">
-      <div *ngIf="postsFiltrados.length === 0" class="empty-state">
+      <div *ngIf="!carregando && posts.length === 0" class="empty-state">
         <ion-icon name="sparkles-outline"></ion-icon>
         <h4>Criar mídia</h4>
         <p>Sua galeria está vazia. Gere seu primeiro conteúdo.</p>
@@ -44,12 +44,12 @@
         </ion-button>
       </div>
 
-      <div *ngIf="postsFiltrados.length > 0 && visualizacao === 'grade'" class="grid-view">
-        <img *ngFor="let post of postsFiltrados" [src]="post.image_url" [alt]="post.tipo" />
+      <div *ngIf="posts.length > 0 && visualizacao === 'grade'" class="grid-view">
+        <img *ngFor="let post of posts" [src]="post.image_url" [alt]="post.tipo" />
       </div>
 
-      <ion-list *ngIf="postsFiltrados.length > 0 && visualizacao === 'lista'" lines="full">
-        <ion-item *ngFor="let post of postsFiltrados">
+      <ion-list *ngIf="posts.length > 0 && visualizacao === 'lista'" lines="full">
+        <ion-item *ngFor="let post of posts">
           <ion-thumbnail slot="start">
             <img [src]="post.image_url" [alt]="post.tipo" />
           </ion-thumbnail>
@@ -60,5 +60,9 @@
         </ion-item>
       </ion-list>
     </div>
+
+    <ion-infinite-scroll (ionInfinite)="carregarMais($event)" [disabled]="!temMais">
+      <ion-infinite-scroll-content loadingText="Carregando mais..."></ion-infinite-scroll-content>
+    </ion-infinite-scroll>
   </div>
 </ion-content>

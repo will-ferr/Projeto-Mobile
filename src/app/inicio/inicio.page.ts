@@ -57,7 +57,7 @@ export class InicioPage implements OnInit {
         this.supabase.getCreditos(user.id),
         this.supabase.getPostsCriadosNoMes(user.id),
         this.supabase.getProximosAgendamentos(user.id),
-        this.supabase.getPosts(user.id),
+        this.supabase.getPosts(user.id, undefined, 4),
         this.supabase.getRedesConectadas(user.id)
       ]);
       this.nomeUsuario = perfil?.nome_completo ?? user.email ?? '';

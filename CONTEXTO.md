@@ -398,8 +398,57 @@ Leonardo.ai:
   ficaram como histórico, sem uso — nenhum dos dois foi apagado, só
   pararam de ser chamados pelo app.
 
-**Pendente (só o usuário consegue fazer)**: ativar o Firebase Storage no
-Console (Storage → "Primeiros passos") — ainda não tinha sido
-provisionado; sem isso, o upload de foto/imagem gerada falha. Depois
-disso, publicar `storage.rules` (`npx firebase-tools deploy --only
-storage:rules`).
+**Atualização de 18-19/11/2026**: o Firebase Storage passou a exigir o
+plano Blaze também (não só Cloud Functions) — descobrimos isso tentando
+ativar. Removido de vez: `storage.rules` apagado, `firebase.json` não
+referencia mais `storage`, e `FirebaseService`/`StudioService` não usam
+`firebase/storage`. A imagem gerada passou a ser guardada como data URI
+(base64) direto num campo do Firestore em vez de um arquivo — ver seção
+12 pra como isso foi mantido leve.
+
+Depois de testar no celular, 3 bugs reais foram achados e corrigidos:
+1. `criar.page.ts` mandava `slides: undefined` pra tipos != carrossel —
+   Firestore recusa `undefined` como valor de campo, então **todo banner**
+   (formato padrão) quebrava o `addDoc()`. Corrigido (omite a chave em vez
+   de setar undefined) + `ignoreUndefinedProperties: true` no Firestore
+   como rede de segurança.
+2. A imagem gerada nunca aparecia em Minha Galeria — essa tela lê de
+   `posts`, a geração só escrevia em `geracoes_midia`. Criar agora também
+   cria um `post` (`criarPost`) após gerar com sucesso.
+3. O ícone de tema (lua/sol) não tinha ação nenhuma em Criar/Créditos/
+   Minha Galeria/Piloto (só decorativo), e o tema salvo só era aplicado
+   ao visitar Configurações (reabrir o app voltava pro escuro). Criado
+   `TemaService` (singleton, aplicado no `AppComponent`) como fonte única
+   do tema, usado em todas as páginas.
+
+## 12. Limpeza: Supabase apagado de vez, paginação, imagens menores
+
+Em 24/11/2026, a pedido do usuário, quatro acertos:
+
+- **README.md reescrito** — refletia a arquitetura de 3 migrações atrás
+  (Supabase + fal.ai/Leonardo.ai). Agora descreve Firebase + Cloudflare
+  Worker de verdade, com passo a passo de setup de cada um.
+- **Arquivos mortos do Supabase apagados** (não só documentados como
+  mortos — removidos): `src/environments/environment.ts`,
+  `environment.prod.ts`, `supabase-credentials.ts` (nada mais importava
+  `environment` desde a migração pro Firebase), a pasta `supabase/`
+  inteira (Edge Functions + `schema.sql`, históricos e sem uso desde a
+  migração pro Cloudflare Worker), o pacote `@supabase/supabase-js`
+  (`npm uninstall`), e o `fileReplacements` de `environment.ts` no
+  `angular.json`. `functions/` (Firebase Cloud Functions) **não** foi
+  apagado — é um código morto diferente (Firebase, não Supabase), fora
+  do que foi pedido.
+- **Paginação de verdade na galeria**: `getPostsPagina` (cursor do
+  Firestore, `startAfter` + `limit`) substituiu o "busca tudo e filtra em
+  memória" antigo. Exigiu 3 índices compostos novos
+  (`firestore.indexes.json`, publicados): `id_usuario+data_criacao`,
+  `id_usuario+tipo+data_criacao` (filtro por formato) e
+  `id_usuario+data_criacao` ascendente (usado por
+  `getPostsCriadosNoMes`, que também passou a usar `getCountFromServer`
+  em vez de buscar todos os posts só pra contar). `minha.page.ts` ganhou
+  `ion-infinite-scroll` de verdade (24 posts por página).
+- **Imagens redimensionadas antes de salvar**: `StudioService` agora
+  desenha a imagem recebida do Worker num `<canvas>` e recomprime como
+  JPEG (máx. 480px no lado maior, qualidade 0.72) antes de gravar no
+  Firestore — cai de ~350-500KB pra ~40-90KB por imagem, bem abaixo do
+  limite de 1MB por documento mesmo acumulando várias com o tempo.

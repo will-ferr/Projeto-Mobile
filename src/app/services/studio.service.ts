@@ -15,9 +15,11 @@ type GerarPreviewResultado = { url: string; urls: string[]; creditosImagem: numb
  *
  * Sem Firebase Storage (passou a exigir plano pago também) — a imagem
  * gerada é guardada como data URI (base64) direto no campo `preview_url`
- * do Firestore. Cabe tranquilo no limite de 1MB por documento (uma
- * imagem do Flux fica em ~350-500KB); só a primeira imagem de um
- * carrossel é persistida, as demais só existem na resposta dessa chamada.
+ * do Firestore (e em `posts.image_url`, pra Minha Galeria). A imagem
+ * original do Flux fica em ~350-500KB; antes de salvar, é redimensionada
+ * no navegador (canvas) pra no máximo 480px no lado maior, o que deixa
+ * cada imagem em ~40-90KB — bem abaixo do limite de 1MB por documento,
+ * mesmo guardando várias no mesmo lugar com o tempo.
  *
  * Não há geração de vídeo nesse momento (a fal.ai, que fazia isso, saiu de
  * cena junto com o Supabase; o Workers AI não tem modelo de vídeo).
@@ -98,7 +100,7 @@ export class StudioService {
             throw new Error(json.error ?? `Falha ao gerar imagem (HTTP ${res.status}).`);
           }
 
-          urls.push(`data:image/jpeg;base64,${json.imagemBase64}`);
+          urls.push(await this.redimensionarBase64(json.imagemBase64));
           gastos += 1;
         } catch (e) {
           await this.devolverCreditoImagem(user.id);
@@ -163,4 +165,37 @@ export class StudioService {
     return partes.filter(Boolean).join(' ');
   }
 
+  // ---------- Redimensionamento (deixa a imagem leve o bastante pro Firestore) ----------
+
+  /** Reduz a imagem (via canvas) pra no máximo `maxLado` px no maior lado, e recomprime como JPEG. */
+  private async redimensionarBase64(base64Original: string, maxLado = 480, qualidade = 0.72): Promise<string> {
+    const original = `data:image/jpeg;base64,${base64Original}`;
+    try {
+      const img = new Image();
+      const carregada = new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('Falha ao processar a imagem gerada.'));
+      });
+      img.src = original;
+      await carregada;
+
+      const escala = Math.min(1, maxLado / Math.max(img.naturalWidth, img.naturalHeight));
+      const largura = Math.max(1, Math.round(img.naturalWidth * escala));
+      const altura = Math.max(1, Math.round(img.naturalHeight * escala));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = largura;
+      canvas.height = altura;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        return original;
+      }
+      ctx.drawImage(img, 0, 0, largura, altura);
+      return canvas.toDataURL('image/jpeg', qualidade);
+    } catch {
+      // Se o redimensionamento falhar por algum motivo, usa a imagem original
+      // (maior, mas ainda dentro do limite de 1MB do Firestore sozinha).
+      return original;
+    }
+  }
 }

@@ -3,10 +3,16 @@ import {
   addDoc,
   collection,
   doc,
+  DocumentData,
+  getCountFromServer,
   getDoc,
   getDocs,
+  limit,
+  orderBy,
   query,
+  QueryDocumentSnapshot,
   setDoc,
+  startAfter,
   updateDoc,
   where
 } from 'firebase/firestore';
@@ -144,18 +150,48 @@ export class SupabaseService {
 
   // ---------- Posts / Galeria ----------
 
-  async getPosts(userId: string, tipo?: TipoPost): Promise<Post[]> {
-    const posts = await this.buscarPorUsuario<Post>('posts', userId);
-    const filtrados = tipo ? posts.filter(p => p.tipo === tipo) : posts;
-    return filtrados.sort((a, b) => (a.data_criacao < b.data_criacao ? 1 : -1));
+  /** Primeira página (sem cursor) — usado onde só se quer uma amostra recente (ex.: dashboard). */
+  async getPosts(userId: string, tipo?: TipoPost, limite = 20): Promise<Post[]> {
+    const { posts } = await this.getPostsPagina(userId, tipo, limite, null);
+    return posts;
+  }
+
+  /**
+   * Busca uma página de posts ordenada por data (mais recentes primeiro),
+   * pronta pra "carregar mais" (ion-infinite-scroll). Passe o `cursor`
+   * devolvido na chamada anterior pra pegar a próxima página; `null` no
+   * cursor devolvido significa que não há mais posts.
+   */
+  async getPostsPagina(
+    userId: string,
+    tipo: TipoPost | undefined,
+    limite: number,
+    cursor: QueryDocumentSnapshot<DocumentData> | null
+  ): Promise<{ posts: Post[]; cursor: QueryDocumentSnapshot<DocumentData> | null }> {
+    const restricoes = [where('id_usuario', '==', userId)];
+    if (tipo) {
+      restricoes.push(where('tipo', '==', tipo));
+    }
+    const colRef = collection(this.firebase.getFirestore(), 'posts');
+    const q = cursor
+      ? query(colRef, ...restricoes, orderBy('data_criacao', 'desc'), startAfter(cursor), limit(limite))
+      : query(colRef, ...restricoes, orderBy('data_criacao', 'desc'), limit(limite));
+    const snap = await getDocs(q);
+    const posts = snap.docs.map(d => ({ id: d.id, ...(d.data() as Omit<Post, 'id'>) }));
+    return { posts, cursor: snap.docs[snap.docs.length - 1] ?? null };
   }
 
   async getPostsCriadosNoMes(userId: string): Promise<number> {
     const inicioDoMes = new Date();
     inicioDoMes.setDate(1);
     inicioDoMes.setHours(0, 0, 0, 0);
-    const posts = await this.buscarPorUsuario<Post>('posts', userId);
-    return posts.filter(p => new Date(p.data_criacao) >= inicioDoMes).length;
+    const q = query(
+      collection(this.firebase.getFirestore(), 'posts'),
+      where('id_usuario', '==', userId),
+      where('data_criacao', '>=', inicioDoMes.toISOString())
+    );
+    const snap = await getCountFromServer(q);
+    return snap.data().count;
   }
 
   async criarPost(post: Omit<Post, 'id' | 'data_criacao'>): Promise<Post> {
