@@ -71,12 +71,11 @@ export class PilotoPage implements OnInit {
   }
 
   async conectar(config: RedeSocialConfig): Promise<void> {
-    const toast = await this.toastCtrl.create({
-      message: `Login com ${config.provedorLogin} ainda não configurado.`,
-      duration: 2500,
-      color: 'medium',
-      position: 'top'
-    });
+    await this.mostrarToast(`Login com ${config.provedorLogin} ainda não configurado.`);
+  }
+
+  private async mostrarToast(message: string, color: 'medium' | 'danger' = 'medium'): Promise<void> {
+    const toast = await this.toastCtrl.create({ message, duration: 2500, color, position: 'top' });
     await toast.present();
   }
 
@@ -106,15 +105,21 @@ export class PilotoPage implements OnInit {
             if (!user) {
               return false;
             }
-            await this.supabase.criarAgendamento({
-              id_post: null,
-              id_usuario: user.id,
-              rede_social: data.rede_social,
-              data_agendamento: new Date(data.data_agendamento).toISOString(),
-              status: 'pendente'
-            });
-            await this.carregarDados();
-            return true;
+            try {
+              await this.supabase.criarAgendamento({
+                id_post: null,
+                id_usuario: user.id,
+                rede_social: data.rede_social,
+                data_agendamento: new Date(data.data_agendamento).toISOString(),
+                status: 'pendente'
+              });
+              await this.carregarDados();
+              return true;
+            } catch (err) {
+              console.error('[Piloto] falha ao criar agendamento', err);
+              await this.mostrarToast('Não foi possível criar o agendamento. Tente de novo.', 'danger');
+              return false;
+            }
           }
         }
       ]

@@ -3,7 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
 import { SupabaseService } from '../services/supabase.service';
-import { FirebaseService } from '../services/firebase.service';
+import { FirebaseService, traduzirErroAuth } from '../services/firebase.service';
 
 @Component({
   selector: 'app-login',
@@ -67,7 +67,8 @@ export class LoginPage implements OnInit {
       // de e-mail), então cadastro e login seguem direto pro app.
       this.router.navigateByUrl('/tabs/inicio', { replaceUrl: true });
     } catch (err: any) {
-      await this.mostrarToast(err?.message ?? 'Não foi possível concluir a operação.');
+      console.error('[Login] falha ao autenticar', err);
+      await this.mostrarToast(traduzirErroAuth(err));
     } finally {
       await loading.dismiss();
     }

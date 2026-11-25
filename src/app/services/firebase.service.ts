@@ -23,6 +23,33 @@ export type StatusConexaoFirebase = {
 export type AppUser = { id: string; email: string | null };
 
 /**
+ * Traduz os códigos de erro do Firebase Auth (`err.code`, tipo
+ * "auth/invalid-credential") pra mensagens claras em português — o SDK por
+ * padrão só dá algo como "Firebase: Error (auth/invalid-credential).".
+ */
+export function traduzirErroAuth(err: unknown): string {
+  const codigo = (err as { code?: string } | undefined)?.code ?? '';
+  switch (codigo) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'E-mail ou senha incorretos.';
+    case 'auth/email-already-in-use':
+      return 'Já existe uma conta com esse e-mail. Tente entrar em vez de cadastrar.';
+    case 'auth/invalid-email':
+      return 'E-mail inválido.';
+    case 'auth/weak-password':
+      return 'Senha fraca — use pelo menos 6 caracteres.';
+    case 'auth/too-many-requests':
+      return 'Muitas tentativas seguidas. Espere um pouco e tente de novo.';
+    case 'auth/network-request-failed':
+      return 'Sem conexão com a internet. Confira sua rede e tente de novo.';
+    default:
+      return 'Não foi possível concluir a operação. Tente novamente.';
+  }
+}
+
+/**
  * Conexão com o projeto Firebase (app-login-5c7f3) — Auth + Firestore.
  * Desde 14/11/2026, quando o projeto Supabase de produção saiu do ar (DNS
  * parou de resolver), este é o backend real do app; o SupabaseService

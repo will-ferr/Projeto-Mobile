@@ -52,6 +52,17 @@ async function exigirUsuario(req: Request, projectId: string): Promise<Conta> {
   return { projectId, uid: payload.sub, token };
 }
 
+/** Traduz o erro cru do Workers AI numa mensagem que o usuário entende, sem expor JSON técnico. */
+function mensagemAmigavel(status: number, textoErro: string): string {
+  if (/flagged|content.?polic/i.test(textoErro)) {
+    return 'Essa combinação de foto e descrição foi recusada pelo filtro de conteúdo da IA. Tente outra foto (de preferência sem rosto de pessoa) ou outra descrição.';
+  }
+  if (status === 429) {
+    return 'A IA está sobrecarregada no momento. Tente de novo em alguns instantes.';
+  }
+  return 'Não foi possível gerar a imagem agora. Tente novamente em instantes.';
+}
+
 async function gerarImagem(pedido: Pedido, env: Env): Promise<string> {
   const url = `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-2-klein-4b`;
   const res = await fetch(url, {
@@ -62,11 +73,13 @@ async function gerarImagem(pedido: Pedido, env: Env): Promise<string> {
   });
   const texto = await res.text();
   if (!res.ok) {
-    throw new Error(`Cloudflare AI (${res.status}): ${texto.slice(0, 400)}`);
+    // Detalhe técnico só no log do Worker (`wrangler tail`) — o usuário vê uma mensagem clara.
+    console.error(`Cloudflare AI (${res.status}): ${texto.slice(0, 400)}`);
+    throw new Error(mensagemAmigavel(res.status, texto));
   }
   const json = JSON.parse(texto) as { result?: { image?: string } };
   if (!json.result?.image) {
-    throw new Error('A IA não retornou imagem.');
+    throw new Error('A IA não retornou imagem. Tente de novo.');
   }
   return json.result.image;
 }

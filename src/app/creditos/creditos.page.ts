@@ -95,8 +95,14 @@ export class CreditosPage implements OnInit {
       await this.carregarDados();
       const toast = await this.toastCtrl.create({ message: `Plano ${plano.nome} ativado!`, duration: 2500, color: 'success', position: 'top' });
       await toast.present();
-    } catch (err: any) {
-      const toast = await this.toastCtrl.create({ message: err?.message ?? 'Não foi possível atualizar o plano.', duration: 2500, color: 'danger', position: 'top' });
+    } catch (err) {
+      console.error('[Créditos] falha ao assinar plano', err);
+      const toast = await this.toastCtrl.create({
+        message: 'Não foi possível ativar o plano. Verifique sua conexão e tente de novo.',
+        duration: 2500,
+        color: 'danger',
+        position: 'top'
+      });
       await toast.present();
     } finally {
       await loading.dismiss();

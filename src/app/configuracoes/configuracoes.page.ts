@@ -68,8 +68,14 @@ export class ConfiguracoesPage implements OnInit {
       });
       const toast = await this.toastCtrl.create({ message: 'Alterações salvas com sucesso.', duration: 2000, color: 'success', position: 'top' });
       await toast.present();
-    } catch (err: any) {
-      const toast = await this.toastCtrl.create({ message: err?.message ?? 'Não foi possível salvar.', duration: 2500, color: 'danger', position: 'top' });
+    } catch (err) {
+      console.error('[Configurações] falha ao salvar perfil', err);
+      const toast = await this.toastCtrl.create({
+        message: 'Não foi possível salvar as alterações. Verifique sua conexão e tente de novo.',
+        duration: 2500,
+        color: 'danger',
+        position: 'top'
+      });
       await toast.present();
     } finally {
       await loading.dismiss();
