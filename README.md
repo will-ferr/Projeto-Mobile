@@ -4,10 +4,10 @@ Aplicativo híbrido (PWA) que replica o produto insolit.ai: geração de anúnci
 
 ## Stack
 
-- Ionic Framework 7 + Angular 17/20 (NgModules) + PWA (`@angular/pwa`)
+- Ionic Framework 8 + Angular 20 (NgModules) + PWA (`@angular/pwa`)
 - TypeScript
 - **Firebase** — Auth, Firestore (banco principal) e Hosting (onde o PWA é publicado)
-- **Cloudflare Workers AI** (modelo Flux) — geração de imagem na tela Criar, via um Worker próprio (`cloudflare-worker/`)
+- **Cloudflare Workers AI** (modelo FLUX.2 klein 4B) — geração de imagem na tela Criar, via um Worker próprio (`cloudflare-worker/`)
 
 > O backend já foi Supabase, depois Supabase + fal.ai/Leonardo.ai via Cloud Functions. Os dois projetos Supabase usados saíram do ar (DNS parou de resolver) e o Firebase Cloud Functions passou a exigir plano pago — por isso a arquitetura atual usa só Firebase (grátis) + um Worker do Cloudflare (grátis, sem cartão). Histórico completo em [CONTEXTO.md](CONTEXTO.md).
 
@@ -17,9 +17,9 @@ Aplicativo híbrido (PWA) que replica o produto insolit.ai: geração de anúnci
 | --- | --- | --- |
 | `/login` | Login/Cadastro | Autenticação via Firebase Auth |
 | `/tabs/inicio` | Início | Dashboard com estatísticas, agendamentos e criações recentes |
-| `/tabs/criar` | Criar | Formato + nome do produto → gera imagem com IA (sem foto obrigatória) |
+| `/tabs/criar` | Criar | Foto opcional (câmera ou biblioteca), formato (banner, carrossel, vídeo), modelo de folder e ajustes → gera com IA |
 | `/tabs/piloto` | Piloto Automático | Contas conectadas e calendário de agendamentos |
-| `/tabs/minha` | Minha Galeria | Galeria de mídias geradas, com filtros e paginação |
+| `/tabs/minha` | Minha Galeria | Galeria com filtros, paginação, pastas por produto, baixar, compartilhar, mover, excluir e montar vídeo |
 | `/tabs/creditos` | Créditos & Plano | Saldo de créditos e planos disponíveis |
 | `/tabs/configuracoes` | Configurações | Dados do perfil, tema claro/escuro e logout |
 
@@ -74,6 +74,13 @@ npm install
 npx ng serve
 ```
 
+## Testes
+
+```bash
+npx ng test --watch=false --browsers=ChromeHeadless
+npm --prefix cloudflare-worker test
+```
+
 ## Build de produção
 
 ```bash
@@ -82,7 +89,8 @@ npx ng build --configuration production
 
 ## Limitações conhecidas
 
-- **Sem geração de vídeo** — o Workers AI (Cloudflare) não tem modelo de vídeo; isso existia via fal.ai e foi removido junto com a migração.
-- **Sem remoção de fundo automática** — idem, não há modelo equivalente ao birefnet no Workers AI.
+- **Vídeo sem IA de vídeo** — o vídeo é montado no próprio aparelho (zoom, transições e título sobre as imagens geradas). Ele não é salvo na nuvem: a galeria guarda as cenas e monta o vídeo de novo quando pedido.
+- **Sem remoção de fundo dedicada** — com foto de referência, o FLUX.2 recompõe o cenário, mas pode alterar detalhes do produto ou errar textos.
+- **Cota gratuita** — o Workers AI dá 10.000 neurons por dia para a conta toda, algo em torno de 90 imagens 1024x1024.
 - **Imagens guardadas como base64 no Firestore** (sem Storage, que também passou a exigir plano pago) — cada imagem é redimensionada no navegador antes de salvar, pra caber bem abaixo do limite de 1MB por documento.
-- **O Worker não verifica créditos** — o desconto de crédito acontece no app (Firestore), antes de chamar o Worker; o Worker em si só confere se quem está chamando está autenticado no Firebase, não se tem saldo. Alguém com uma conta válida poderia chamá-lo direto e consumir a cota compartilhada do Workers AI sem ter crédito.
+- **Créditos sem pagamento** — o Worker confere e cobra o saldo, e as regras do Firestore só aceitam ativar um plano (valores fixos) ou gastar uma imagem. Como não há pagamento, o próprio usuário pode reativar um plano e recarregar o saldo. Há também um limite de 15 pedidos por minuto por usuário.

@@ -33,11 +33,22 @@
       </div>
     </div>
 
+    <div class="filter-row" *ngIf="pastas.length > 0">
+      <ion-chip [color]="pastaAtual === null ? 'primary' : undefined" (click)="selecionarPasta(null)">Todas as pastas</ion-chip>
+      <ion-chip
+        *ngFor="let pasta of pastas"
+        [color]="pastaAtual === pasta ? 'primary' : undefined"
+        (click)="selecionarPasta(pasta)">
+        <ion-icon name="folder-outline"></ion-icon>
+        <ion-label>{{ pasta }}</ion-label>
+      </ion-chip>
+    </div>
+
     <div class="gallery-panel">
       <div *ngIf="!carregando && posts.length === 0" class="empty-state">
         <ion-icon name="sparkles-outline"></ion-icon>
         <h4>Criar mídia</h4>
-        <p>Sua galeria está vazia. Gere seu primeiro conteúdo.</p>
+        <p>{{ pastaAtual || filtro !== 'todos' ? 'Nada por aqui com esse filtro.' : 'Sua galeria está vazia. Gere seu primeiro conteúdo.' }}</p>
         <ion-button (click)="irParaCriar()">
           <ion-icon slot="start" name="add"></ion-icon>
           Criar
@@ -45,17 +56,19 @@
       </div>
 
       <div *ngIf="posts.length > 0 && visualizacao === 'grade'" class="grid-view">
-        <img *ngFor="let post of posts" [src]="post.image_url" [alt]="post.tipo" />
+        <button type="button" *ngFor="let post of posts" (click)="abrir(post)" [attr.aria-label]="'Abrir ' + (post.titulo || post.tipo)">
+          <img [src]="post.image_url" [alt]="post.titulo || post.tipo" />
+        </button>
       </div>
 
       <ion-list *ngIf="posts.length > 0 && visualizacao === 'lista'" lines="full">
-        <ion-item *ngFor="let post of posts">
+        <ion-item *ngFor="let post of posts" button (click)="abrir(post)">
           <ion-thumbnail slot="start">
             <img [src]="post.image_url" [alt]="post.tipo" />
           </ion-thumbnail>
           <ion-label>
-            <h4>{{ post.tipo }}</h4>
-            <p>{{ post.data_criacao | date: 'dd/MM/yyyy' }}</p>
+            <h4>{{ post.titulo || post.tipo }}</h4>
+            <p>{{ post.tipo }} · {{ post.data_criacao | date: 'dd/MM/yyyy' }}</p>
           </ion-label>
         </ion-item>
       </ion-list>
@@ -65,4 +78,41 @@
       <ion-infinite-scroll-content loadingText="Carregando mais..."></ion-infinite-scroll-content>
     </ion-infinite-scroll>
   </div>
+
+  <ion-modal [isOpen]="!!selecionado" (didDismiss)="fechar()">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>{{ selecionado?.titulo || 'Mídia' }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="fechar()">Fechar</ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <ng-container *ngIf="selecionado && arquivoSelecionado">
+          <app-video-montado
+            *ngIf="imagensDoVideo; else imagem"
+            [imagens]="imagensDoVideo"
+            [titulo]="selecionado.titulo ?? null"></app-video-montado>
+          <ng-template #imagem>
+            <img class="preview" [src]="selecionado.image_url" [alt]="selecionado.titulo || selecionado.tipo" />
+            <app-acoes-arquivo [arquivo]="arquivoSelecionado"></app-acoes-arquivo>
+            <ion-button expand="block" (click)="montarVideo(selecionado)">
+              <ion-icon slot="start" name="videocam-outline"></ion-icon>
+              Montar vídeo
+            </ion-button>
+          </ng-template>
+          <ion-button expand="block" fill="outline" (click)="moverParaPasta(selecionado)">
+            <ion-icon slot="start" name="folder-outline"></ion-icon>
+            Mover para pasta
+          </ion-button>
+          <ion-button expand="block" fill="clear" color="danger" (click)="excluir(selecionado)">
+            <ion-icon slot="start" name="trash-outline"></ion-icon>
+            Excluir
+          </ion-button>
+        </ng-container>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
 </ion-content>

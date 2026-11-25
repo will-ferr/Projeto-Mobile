@@ -11,8 +11,31 @@ service cloud.firestore {
     match /profiles/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // O saldo só muda de duas formas: ativando um plano (valores fixos, iguais
+    // aos de SupabaseService.limitesPlano) ou gastando uma imagem, que é o que o
+    // Worker faz. Sem delete. Como ainda não há pagamento, o próprio usuário pode
+    // reativar um plano e recarregar o saldo.
     match /creditos/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid && ativaPlano(uid);
+      allow update: if request.auth != null && request.auth.uid == uid
+        && (ativaPlano(uid) || gastaUmaImagem());
+    }
+
+    function ativaPlano(uid) {
+      let d = request.resource.data;
+      return d.id_usuario == uid
+        && d.imagens_restantes == d.imagens_total
+        && d.videos_restantes == d.videos_total
+        && ((d.imagens_total == 200 && d.videos_total == 0)
+          || (d.imagens_total == 1000 && d.videos_total == 30)
+          || (d.imagens_total == 4000 && d.videos_total == 120));
+    }
+
+    function gastaUmaImagem() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['imagens_restantes'])
+        && request.resource.data.imagens_restantes == resource.data.imagens_restantes - 1
+        && request.resource.data.imagens_restantes >= 0;
     }
 
     // Posts, agendamentos e redes conectadas têm id próprio; o dono é

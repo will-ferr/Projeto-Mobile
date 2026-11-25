@@ -50,9 +50,8 @@
   justify-content: center;
   border: 2px dashed var(--ion-color-step-250);
   border-radius: 16px;
-  padding: 40px 16px;
+  padding: 24px 16px;
   text-align: center;
-  cursor: pointer;
 
   ion-icon {
     font-size: 40px;
@@ -109,6 +108,8 @@
   border: 1px solid transparent;
   cursor: pointer;
   font-size: 13px;
+  font-family: inherit;
+  color: inherit;
 
   ion-icon {
     font-size: 24px;
@@ -119,6 +120,34 @@
     background: rgba(var(--ion-color-primary-rgb), 0.15);
     color: var(--ion-color-primary);
   }
+}
+
+.option-grid.two-columns {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0 20px;
+}
+
+.form-list {
+  background: transparent;
+  margin-bottom: 20px;
+
+  ion-item {
+    --background: transparent;
+    --padding-start: 0;
+  }
+}
+
+.credit-note {
+  color: var(--ion-color-medium);
+  font-size: 13px;
+  margin: 0;
 }
 
 h3 {
@@ -179,7 +208,7 @@ h3 {
 
   img {
     width: 100%;
-    max-height: 240px;
+    max-height: 360px;
     object-fit: contain;
     border-radius: 12px;
     margin-bottom: 16px;

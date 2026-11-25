@@ -452,3 +452,34 @@ Em 24/11/2026, a pedido do usuário, quatro acertos:
   JPEG (máx. 480px no lado maior, qualidade 0.72) antes de gravar no
   Firestore — cai de ~350-500KB pra ~40-90KB por imagem, bem abaixo do
   limite de 1MB por documento mesmo acumulando várias com o tempo.
+
+## 13. Foto de referência, presets, pastas e vídeo
+
+Em 24/11/2026, na branch `ajustes/produtos-presets-foto-video`:
+
+- **Worker** passou de `flux-1-schnell` para `flux-2-klein-4b`, que aceita a
+  foto do produto como imagem de referência (menor que 512x512) e largura e
+  altura. Validação do pedido em `cloudflare-worker/src/pedido.ts`; limite de
+  15 pedidos por minuto por usuário (binding `LIMITE` no `wrangler.toml`).
+- **Criar**: botões "Tirar foto" e "Escolher da galeria", modelos de folder
+  (Oferta, Lançamento, Catálogo, Premium — `src/app/studio/presets.ts`),
+  proporção, cenário, iluminação, selo, preço e diferenciais.
+- **Carrossel** agora salva todos os slides (antes cobrava todos e salvava só
+  o primeiro). Imagens salvas em até 1280px.
+- **Vídeo** montado no aparelho (`src/app/studio/video.ts`), sem custo de API.
+  Cada cena consome um crédito de imagem; `videos_restantes` não é usado.
+- **Galeria**: pastas persistidas em `profiles/{uid}.pastas` (uma por produto,
+  criada automaticamente), abrir, baixar, compartilhar, mover e excluir.
+  Não precisa de regra nem índice novo no Firestore.
+- Outros geradores gratuitos verificados (Gemini, Hugging Face, Pollinations):
+  nenhum com nível gratuito de imagem confirmado. Ficou só o Worker.
+- **Pendente (só o usuário consegue fazer)**: `npx wrangler deploy` em
+  `cloudflare-worker/`, e `npx firebase-tools deploy --only
+  firestore:rules,hosting` depois do `npx ng build`.
+- **Créditos**: o Worker confere o saldo e cobra pela API REST do Firestore
+  com o token do próprio usuário (`cloudflare-worker/src/creditos.ts`, sem
+  chave de conta de serviço). `firestore.rules` só aceita ativar um plano ou
+  gastar uma imagem. Publicar Worker, regras e Hosting juntos: o app antigo
+  com o Worker novo cobraria duas vezes.
+- **Em aberto**: sem pagamento, o usuário ainda pode reativar um plano. `npx ng lint` não roda: ESLint 9 sem
+  `eslint.config.js` (já era assim).

@@ -3,6 +3,7 @@ export interface Profile {
   nome_completo: string | null;
   telefone: string | null;
   plano_atual: string | null;
+  pastas?: string[];
   criado_em?: string;
 }
 
@@ -23,6 +24,10 @@ export interface Post {
   tipo: TipoPost;
   titulo?: string | null;
   pasta?: string | null;
+  /** Id da geração: junta os slides de um carrossel ou as cenas de um vídeo. */
+  grupo?: string | null;
+  /** Ordem dentro do grupo (1, 2, 3...). */
+  ordem?: number;
   data_criacao: string;
 }
 
@@ -55,12 +60,14 @@ export interface Plano {
   recursos: string[];
 }
 
-// ---------- Studio / fal.ai (schema real do insolit.ai) ----------
+// ---------- Studio (tela Criar) ----------
 
-export type TipoMidia = 'banner' | 'carrossel' | 'video_ugc' | 'video_3d';
+export type TipoMidia = TipoPost;
 
 export interface StudioConfig {
   tipo: TipoMidia;
+  /** Modelo de referência do folder (ver studio/presets.ts). */
+  modelo?: string;
   nomeProduto?: string;
   preco?: string;
   topicos?: string;

@@ -8,3 +8,12 @@ compatibility_date = "2024-11-01"
 [vars]
 FIREBASE_PROJECT_ID = "app-login-5c7f3"
 CLOUDFLARE_ACCOUNT_ID = "b677c330f1bee11398cc63341d15d303"
+
+
+# Limite de pedidos por usuário (rajada). A cota diária gratuita do Workers AI
+# é compartilhada pela conta toda.
+[[unsafe.bindings]]
+name = "LIMITE"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 15, period = 60 }

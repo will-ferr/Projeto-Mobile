@@ -5,9 +5,10 @@ import { IonicModule } from '@ionic/angular';
 
 import { CriarPageRoutingModule } from './criar-routing.module';
 import { CriarPage } from './criar.page';
+import { StudioModule } from '../studio/studio.module';
 
 @NgModule({
-  imports: [CommonModule, FormsModule, IonicModule, CriarPageRoutingModule],
+  imports: [CommonModule, FormsModule, IonicModule, CriarPageRoutingModule, StudioModule],
   declarations: [CriarPage]
 })
 export class CriarPageModule {}

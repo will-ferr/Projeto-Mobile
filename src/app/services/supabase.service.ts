@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
 import {
   addDoc,
+  arrayUnion,
   collection,
+  deleteDoc,
   doc,
   DocumentData,
   getCountFromServer,
@@ -200,13 +202,45 @@ export class SupabaseService {
     return { id: ref.id, ...dados };
   }
 
-  async descontarCreditoImagem(userId: string, quantidade = 1): Promise<void> {
-    const atual = await this.getCreditos(userId);
-    if (!atual) {
-      return;
-    }
-    const novoSaldo = Math.max(0, atual.imagens_restantes - quantidade);
-    await updateDoc(doc(this.firebase.getFirestore(), 'creditos', userId), { imagens_restantes: novoSaldo });
+  async getPostsDaPasta(userId: string, pasta: string): Promise<Post[]> {
+    const posts = await this.buscarPosts(userId, 'pasta', pasta);
+    return posts.sort((a, b) => b.data_criacao.localeCompare(a.data_criacao));
+  }
+
+  /** Slides de um carrossel ou cenas de um vídeo, na ordem em que foram gerados. */
+  async getPostsDoGrupo(userId: string, grupo: string): Promise<Post[]> {
+    const posts = await this.buscarPosts(userId, 'grupo', grupo);
+    return posts.sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
+  }
+
+  async moverPost(postId: string, pasta: string | null): Promise<void> {
+    await updateDoc(doc(this.firebase.getFirestore(), 'posts', postId), { pasta });
+  }
+
+  async excluirPost(postId: string): Promise<void> {
+    await deleteDoc(doc(this.firebase.getFirestore(), 'posts', postId));
+  }
+
+  /** Só filtros de igualdade, então não precisa de índice composto. */
+  private async buscarPosts(userId: string, campo: 'pasta' | 'grupo', valor: string): Promise<Post[]> {
+    const q = query(
+      collection(this.firebase.getFirestore(), 'posts'),
+      where('id_usuario', '==', userId),
+      where(campo, '==', valor)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map(d => ({ id: d.id, ...(d.data() as Omit<Post, 'id'>) }));
+  }
+
+  // ---------- Pastas (lista guardada no próprio perfil) ----------
+
+  async getPastas(userId: string): Promise<string[]> {
+    const perfil = await this.getProfile(userId);
+    return [...(perfil?.pastas ?? [])].sort((a, b) => a.localeCompare(b));
+  }
+
+  async criarPasta(userId: string, nome: string): Promise<void> {
+    await this.setDocSeguro('profiles', userId, { pastas: arrayUnion(nome) });
   }
 
   // ---------- Agendamentos ----------
