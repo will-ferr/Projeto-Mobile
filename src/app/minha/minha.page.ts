@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { AlertController, InfiniteScrollCustomEvent, ToastController } from '@ionic/angular';
+import { IonicSafeString } from '@ionic/core';
 import { Router } from '@angular/router';
 import { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { SupabaseService } from '../services/supabase.service';
@@ -149,6 +150,7 @@ export class MinhaPage implements OnInit {
 
   async moverParaPasta(post: Post): Promise<void> {
     const opcoes = [{ label: 'Sem pasta', value: '' }, ...this.pastas.map(p => ({ label: p, value: p }))];
+    const pastaAnterior = post.pasta ?? null;
     const alert = await this.alertCtrl.create({
       header: 'Mover para pasta',
       inputs: opcoes.map(o => ({ ...o, type: 'radio' as const, checked: o.value === (post.pasta ?? '') })),
@@ -156,14 +158,28 @@ export class MinhaPage implements OnInit {
         { text: 'Cancelar', role: 'cancel' },
         {
           text: 'Mover',
-          handler: (pasta: string) => {
-            this.executar('Não foi possível mover o item.', async () => {
-              await this.supabase.moverPost(post.id, pasta || null);
-              post.pasta = pasta || null;
-              if (this.pastaAtual && this.pastaAtual !== post.pasta) {
-                this.posts = this.posts.filter(p => p.id !== post.id);
-              }
-            });
+          handler: (pastaEscolhida: string) => {
+            const novaPasta = pastaEscolhida || null;
+            if (novaPasta === pastaAnterior) {
+              return;
+            }
+            // Atualiza a tela na hora; a chamada ao servidor só acontece se o usuário não desfizer.
+            post.pasta = novaPasta;
+            const saiuDaListaAtual = !!this.pastaAtual && this.pastaAtual !== novaPasta;
+            if (saiuDaListaAtual) {
+              this.posts = this.posts.filter(p => p.id !== post.id);
+            }
+            this.fechar();
+            this.agendarComDesfazer(
+              `Movido para ${novaPasta || 'Sem pasta'}.`,
+              () => {
+                post.pasta = pastaAnterior;
+                if (saiuDaListaAtual && this.pastaAtual === pastaAnterior) {
+                  this.posts = [post, ...this.posts];
+                }
+              },
+              () => this.supabase.moverPost(post.id, novaPasta)
+            );
           }
         }
       ]
@@ -174,23 +190,67 @@ export class MinhaPage implements OnInit {
   async excluir(post: Post): Promise<void> {
     const alert = await this.alertCtrl.create({
       header: 'Excluir item?',
-      message: 'A imagem será apagada da galeria. Não é possível desfazer.',
+      message: new IonicSafeString(
+        `<img src="${post.image_url}" alt="" style="width:100%;border-radius:10px;margin-bottom:10px;display:block;" />` +
+          'Essa imagem será apagada da galeria.'
+      ),
       buttons: [
         { text: 'Cancelar', role: 'cancel' },
         {
           text: 'Excluir',
           role: 'destructive',
           handler: () => {
-            this.executar('Não foi possível excluir o item.', async () => {
-              await this.supabase.excluirPost(post.id);
-              this.posts = this.posts.filter(p => p.id !== post.id);
-              this.fechar();
-            });
+            const indice = this.posts.findIndex(p => p.id === post.id);
+            // Some da lista na hora; a exclusão de verdade só acontece se o usuário não desfizer.
+            this.posts = this.posts.filter(p => p.id !== post.id);
+            this.fechar();
+            this.agendarComDesfazer(
+              `${post.titulo || 'Item'} excluído.`,
+              () => {
+                const posts = [...this.posts];
+                posts.splice(Math.min(indice, posts.length), 0, post);
+                this.posts = posts;
+              },
+              () => this.supabase.excluirPost(post.id)
+            );
           }
         }
       ]
     });
     await alert.present();
+  }
+
+  /**
+   * Mostra um toast com "Desfazer" antes de confirmar uma ação destrutiva.
+   * A mudança já aparece na tela; `aoConfirmar` só roda se o toast expirar sem ser desfeito.
+   */
+  private async agendarComDesfazer(mensagem: string, aoDesfazer: () => void, aoConfirmar: () => Promise<void>): Promise<void> {
+    let desfeito = false;
+    const toast = await this.toastCtrl.create({
+      message: mensagem,
+      duration: 4000,
+      position: 'top',
+      buttons: [{ text: 'Desfazer', handler: () => (desfeito = true) }]
+    });
+    await toast.present();
+    await toast.onDidDismiss();
+    if (desfeito) {
+      aoDesfazer();
+      return;
+    }
+    try {
+      await aoConfirmar();
+    } catch (err) {
+      console.error('Erro ao confirmar ação da galeria', err);
+      aoDesfazer();
+      const erroToast = await this.toastCtrl.create({
+        message: 'Não foi possível concluir a ação. Tente novamente.',
+        duration: 2500,
+        color: 'danger',
+        position: 'top'
+      });
+      await erroToast.present();
+    }
   }
 
   async criarPasta(): Promise<void> {

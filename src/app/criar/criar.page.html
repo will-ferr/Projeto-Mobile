@@ -5,135 +5,160 @@
       <ion-button (click)="tema.alternar()">
         <ion-icon slot="icon-only" [name]="tema.temaClaro ? 'sunny-outline' : 'moon-outline'"></ion-icon>
       </ion-button>
+      <ion-button routerLink="/tabs/configuracoes">
+        <ion-icon slot="icon-only" name="settings-outline"></ion-icon>
+      </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
   <div class="page-content">
-    <div class="steps-progress">
-      <div class="step-bar" [class.active]="etapa >= 1"></div>
-      <div class="step-bar" [class.active]="etapa >= 2"></div>
-      <div class="step-bar" [class.active]="etapa >= 3"></div>
-    </div>
-    <div class="steps-labels">
-      <span [class.active]="etapa === 1">1. Produto e estilo</span>
-      <span [class.active]="etapa === 2">2. Gerando</span>
-      <span [class.active]="etapa === 3">3. Resultado</span>
-    </div>
+    <ng-container *ngIf="etapa === 1">
+      <div class="steps-progress">
+        <div class="step-bar" [class.active]="passo >= 1"></div>
+        <div class="step-bar" [class.active]="passo >= 2"></div>
+        <div class="step-bar" [class.active]="passo >= 3"></div>
+        <div class="step-bar" [class.active]="passo >= 4"></div>
+      </div>
+      <div class="steps-labels">
+        <span [class.active]="passo === 1">1. Foto</span>
+        <span [class.active]="passo === 2">2. Formato</span>
+        <span [class.active]="passo === 3">3. Produto</span>
+        <span [class.active]="passo === 4">4. Ajustes</span>
+      </div>
+    </ng-container>
 
     <!-- Etapa 1 -->
     <div *ngIf="etapa === 1" class="step-card">
-      <h3>Foto do produto (opcional)</h3>
-      <div class="upload-zone">
-        <ng-container *ngIf="!foto">
-          <ion-icon name="camera-outline"></ion-icon>
-          <p class="upload-title">Mostre o produto para a IA</p>
-          <p class="upload-subtitle">A foto vira referência da imagem gerada</p>
-        </ng-container>
-        <img *ngIf="foto" [src]="foto" class="upload-preview" alt="Prévia do produto" />
-      </div>
-      <div class="photo-actions">
-        <ion-button fill="outline" size="small" (click)="inputCamera.click()">
-          <ion-icon slot="start" name="camera-outline"></ion-icon>
-          Tirar foto
-        </ion-button>
-        <ion-button fill="outline" size="small" (click)="inputBiblioteca.click()">
-          <ion-icon slot="start" name="images-outline"></ion-icon>
-          Escolher da galeria
-        </ion-button>
-        <ion-button *ngIf="foto" fill="clear" size="small" color="medium" (click)="foto = null">Remover foto</ion-button>
-      </div>
-      <!-- `capture` abre a câmera no celular; no computador, abre a escolha de arquivo. -->
-      <input #inputCamera type="file" accept="image/*" capture="environment" hidden (change)="onArquivoSelecionado($event)" />
-      <input #inputBiblioteca type="file" accept="image/*" hidden (change)="onArquivoSelecionado($event)" />
+      <ion-text color="warning" class="aviso-anterior" *ngIf="avisoAnterior">
+        <p role="status">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          Na última tentativa: {{ avisoAnterior }}
+        </p>
+      </ion-text>
 
-      <h3>Formato</h3>
-      <div class="option-grid">
-        <button
-          type="button"
-          *ngFor="let f of formatos"
-          class="option-tile"
-          [class.selected]="config.tipo === f.valor"
-          [attr.aria-pressed]="config.tipo === f.valor"
-          (click)="selecionarFormato(f.valor)">
-          <ion-icon [name]="f.icone"></ion-icon>
-          <span>{{ f.nome }}</span>
-        </button>
+      <!-- Passo 1: Foto -->
+      <div *ngIf="passo === 1">
+        <h3>Foto do produto (opcional)</h3>
+        <div class="upload-zone">
+          <ng-container *ngIf="!foto">
+            <ion-icon name="camera-outline"></ion-icon>
+            <p class="upload-title">Mostre o produto para a IA</p>
+            <p class="upload-subtitle">A foto vira referência da imagem gerada</p>
+          </ng-container>
+          <img *ngIf="foto" [src]="foto" class="upload-preview" alt="Prévia do produto" />
+        </div>
+        <div class="photo-actions">
+          <ion-button fill="outline" (click)="inputCamera.click()">
+            <ion-icon slot="start" name="camera-outline"></ion-icon>
+            Tirar foto
+          </ion-button>
+          <ion-button fill="outline" (click)="inputBiblioteca.click()">
+            <ion-icon slot="start" name="images-outline"></ion-icon>
+            Escolher da galeria
+          </ion-button>
+          <ion-button *ngIf="foto" fill="clear" size="small" color="medium" (click)="foto = null">Remover foto</ion-button>
+        </div>
+        <!-- `capture` abre a câmera no celular; no computador, abre a escolha de arquivo. -->
+        <input #inputCamera type="file" accept="image/*" capture="environment" hidden (change)="onArquivoSelecionado($event)" />
+        <input #inputBiblioteca type="file" accept="image/*" hidden (change)="onArquivoSelecionado($event)" />
       </div>
 
-      <h3>Modelo do folder</h3>
-      <div class="option-grid two-columns">
-        <button
-          type="button"
-          *ngFor="let m of modelos"
-          class="option-tile"
-          [class.selected]="config.modelo === m.id"
-          [attr.aria-pressed]="config.modelo === m.id"
-          (click)="selecionarModelo(m.id)">
-          <ion-icon [name]="m.icone"></ion-icon>
-          <span>{{ m.nome }}</span>
-        </button>
+      <!-- Passo 2: Formato e modelo -->
+      <div *ngIf="passo === 2">
+        <h3>Formato</h3>
+        <div class="option-grid">
+          <button
+            type="button"
+            *ngFor="let f of formatos"
+            class="option-tile"
+            [class.selected]="config.tipo === f.valor"
+            [attr.aria-pressed]="config.tipo === f.valor"
+            (click)="selecionarFormato(f.valor)">
+            <ion-icon [name]="f.icone"></ion-icon>
+            <span>{{ f.nome }}</span>
+          </button>
+        </div>
+
+        <h3>Modelo do folder</h3>
+        <div class="option-grid two-columns">
+          <button
+            type="button"
+            *ngFor="let m of modelos"
+            class="option-tile"
+            [class.selected]="config.modelo === m.id"
+            [attr.aria-pressed]="config.modelo === m.id"
+            (click)="selecionarModelo(m.id)">
+            <ion-icon [name]="m.icone"></ion-icon>
+            <span>{{ m.nome }}</span>
+          </button>
+        </div>
       </div>
 
-      <h3>Produto</h3>
-      <ion-list class="form-list">
-        <ion-item lines="full">
-          <ion-input label="Nome do produto" labelPlacement="stacked" [(ngModel)]="config.nomeProduto" [maxlength]="60" placeholder="Ex: Tênis Runner Pro"></ion-input>
-        </ion-item>
-        <ion-item lines="full" *ngIf="config.modo !== 'atacado'">
-          <ion-input label="Preço (opcional)" labelPlacement="stacked" [(ngModel)]="config.preco" [maxlength]="20" placeholder="Ex: R$ 199,90"></ion-input>
-        </ion-item>
-        <ion-item lines="full">
-          <ion-textarea label="Diferenciais (opcional)" labelPlacement="stacked" [(ngModel)]="config.topicos" [maxlength]="200" [autoGrow]="true" placeholder="Ex: leve, respirável, garantia de 1 ano"></ion-textarea>
-        </ion-item>
-      </ion-list>
+      <!-- Passo 3: Dados do produto -->
+      <div *ngIf="passo === 3">
+        <h3>Produto</h3>
+        <ion-list class="form-list">
+          <ion-item lines="full" [class.item-erro]="erroNome">
+            <ion-input
+              label="Nome do produto *"
+              labelPlacement="stacked"
+              [(ngModel)]="config.nomeProduto"
+              (ngModelChange)="aoDigitarNome()"
+              [maxlength]="60"
+              placeholder="Ex: Tênis Runner Pro"></ion-input>
+          </ion-item>
+          <ion-note color="danger" class="field-error" *ngIf="erroNome">Informe o nome do produto para continuar.</ion-note>
+          <ion-item lines="full" *ngIf="mostrarPreco">
+            <ion-input label="Preço (opcional)" labelPlacement="stacked" [(ngModel)]="config.preco" [maxlength]="20" placeholder="Ex: R$ 199,90"></ion-input>
+          </ion-item>
+          <ion-item lines="full">
+            <ion-textarea label="Diferenciais (opcional)" labelPlacement="stacked" [(ngModel)]="config.topicos" [maxlength]="200" [autoGrow]="true" placeholder="Ex: leve, respirável, garantia de 1 ano"></ion-textarea>
+          </ion-item>
+        </ion-list>
+      </div>
 
-      <h3>Ajustes do modelo</h3>
-      <ion-list class="form-list">
-        <ion-item lines="full">
-          <ion-select label="Proporção" labelPlacement="stacked" interface="popover" [(ngModel)]="config.proporcao">
-            <ion-select-option *ngFor="let p of proporcoes" [value]="p.valor">{{ p.valor }} · {{ p.nome }}</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item lines="full">
-          <ion-select label="Cenário" labelPlacement="stacked" interface="popover" [(ngModel)]="config.cenario">
-            <ion-select-option *ngFor="let o of cenarios" [value]="o">{{ o }}</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item lines="full">
-          <ion-select label="Iluminação" labelPlacement="stacked" interface="popover" [(ngModel)]="config.luz">
-            <ion-select-option *ngFor="let o of luzes" [value]="o">{{ o }}</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item lines="full">
-          <ion-select label="Selo" labelPlacement="stacked" interface="popover" [(ngModel)]="config.selo">
-            <ion-select-option *ngFor="let o of selos" [value]="o">{{ o }}</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item lines="full" *ngIf="config.tipo !== 'banner'">
-          <ion-select
-            [label]="config.tipo === 'video' ? 'Número de cenas' : 'Número de slides'"
-            labelPlacement="stacked"
-            interface="popover"
-            [(ngModel)]="config.slides">
-            <ion-select-option *ngFor="let n of opcoesDeQuantidade" [value]="n">{{ n }}</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item lines="full" *ngIf="config.tipo === 'carrossel'">
-          <ion-select label="Estilo do carrossel" labelPlacement="stacked" interface="popover" [(ngModel)]="config.estiloCarrossel">
-            <ion-select-option *ngFor="let o of estilosCarrossel" [value]="o">{{ o }}</ion-select-option>
-          </ion-select>
-        </ion-item>
-      </ion-list>
-      <p class="credit-note">Usa {{ creditosNecessarios }} {{ creditosNecessarios === 1 ? 'crédito' : 'créditos' }} de imagem.</p>
-    </div>
-
-    <!-- Etapa 2: gerando (a UI só passa por aqui rapidamente, o spinner principal é o ion-loading) -->
-    <div *ngIf="etapa === 2" class="step-card result-card">
-      <div class="result-loading">
-        <ion-spinner name="crescent"></ion-spinner>
-        <p>Gerando sua mídia com IA...</p>
+      <!-- Passo 4: Ajustes finos e geração -->
+      <div *ngIf="passo === 4">
+        <h3>Ajustes do modelo</h3>
+        <ion-list class="form-list">
+          <ion-item lines="full">
+            <ion-select label="Proporção" labelPlacement="stacked" interface="popover" [(ngModel)]="config.proporcao">
+              <ion-select-option *ngFor="let p of proporcoes" [value]="p.valor">{{ p.valor }} · {{ p.nome }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+          <ion-item lines="full">
+            <ion-select label="Cenário" labelPlacement="stacked" interface="popover" [(ngModel)]="config.cenario">
+              <ion-select-option *ngFor="let o of cenarios" [value]="o">{{ o }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+          <ion-item lines="full">
+            <ion-select label="Iluminação" labelPlacement="stacked" interface="popover" [(ngModel)]="config.luz">
+              <ion-select-option *ngFor="let o of luzes" [value]="o">{{ o }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+          <ion-item lines="full">
+            <ion-select label="Selo" labelPlacement="stacked" interface="popover" [(ngModel)]="config.selo">
+              <ion-select-option *ngFor="let o of selos" [value]="o">{{ o }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+          <ion-item lines="full" *ngIf="config.tipo !== 'banner'">
+            <ion-select
+              [label]="config.tipo === 'video' ? 'Número de cenas' : 'Número de slides'"
+              labelPlacement="stacked"
+              interface="popover"
+              [(ngModel)]="config.slides">
+              <ion-select-option *ngFor="let n of opcoesDeQuantidade" [value]="n">{{ n }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+          <ion-item lines="full" *ngIf="config.tipo === 'carrossel'">
+            <ion-select label="Estilo do carrossel" labelPlacement="stacked" interface="popover" [(ngModel)]="config.estiloCarrossel">
+              <ion-select-option *ngFor="let o of estilosCarrossel" [value]="o">{{ o }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+        </ion-list>
+        <p class="credit-note">Usa {{ creditosNecessarios }} {{ creditosNecessarios === 1 ? 'crédito' : 'créditos' }} de imagem.</p>
       </div>
     </div>
 
@@ -167,7 +192,9 @@
     </div>
 
     <div class="step-actions" *ngIf="etapa === 1">
-      <ion-button expand="block" (click)="avancar()">Gerar com IA</ion-button>
+      <ion-button *ngIf="passo > 1" fill="outline" (click)="voltarPasso()">Voltar</ion-button>
+      <ion-button *ngIf="passo < totalPassos" (click)="avancarPasso()">Avançar</ion-button>
+      <ion-button *ngIf="passo === totalPassos" (click)="gerarAgora()">Gerar com IA</ion-button>
     </div>
   </div>
 </ion-content>

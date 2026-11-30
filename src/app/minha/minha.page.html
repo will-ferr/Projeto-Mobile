@@ -5,6 +5,9 @@
       <ion-button (click)="tema.alternar()">
         <ion-icon slot="icon-only" [name]="tema.temaClaro ? 'sunny-outline' : 'moon-outline'"></ion-icon>
       </ion-button>
+      <ion-button routerLink="/tabs/configuracoes">
+        <ion-icon slot="icon-only" name="settings-outline"></ion-icon>
+      </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -12,10 +15,22 @@
 <ion-content [fullscreen]="true">
   <div class="page-content">
     <div class="filter-row">
-      <ion-chip [color]="filtro === 'todos' ? 'primary' : undefined" (click)="selecionarFiltro('todos')">Todos</ion-chip>
-      <ion-chip [color]="filtro === 'video' ? 'primary' : undefined" (click)="selecionarFiltro('video')">Vídeos</ion-chip>
-      <ion-chip [color]="filtro === 'carrossel' ? 'primary' : undefined" (click)="selecionarFiltro('carrossel')">Carrosséis</ion-chip>
-      <ion-chip [color]="filtro === 'banner' ? 'primary' : undefined" (click)="selecionarFiltro('banner')">Banners</ion-chip>
+      <ion-chip [color]="filtro === 'todos' ? 'primary' : undefined" [attr.aria-pressed]="filtro === 'todos'" (click)="selecionarFiltro('todos')">
+        <ion-icon *ngIf="filtro === 'todos'" name="checkmark"></ion-icon>
+        <ion-label>Todos</ion-label>
+      </ion-chip>
+      <ion-chip [color]="filtro === 'video' ? 'primary' : undefined" [attr.aria-pressed]="filtro === 'video'" (click)="selecionarFiltro('video')">
+        <ion-icon *ngIf="filtro === 'video'" name="checkmark"></ion-icon>
+        <ion-label>Vídeos</ion-label>
+      </ion-chip>
+      <ion-chip [color]="filtro === 'carrossel' ? 'primary' : undefined" [attr.aria-pressed]="filtro === 'carrossel'" (click)="selecionarFiltro('carrossel')">
+        <ion-icon *ngIf="filtro === 'carrossel'" name="checkmark"></ion-icon>
+        <ion-label>Carrosséis</ion-label>
+      </ion-chip>
+      <ion-chip [color]="filtro === 'banner' ? 'primary' : undefined" [attr.aria-pressed]="filtro === 'banner'" (click)="selecionarFiltro('banner')">
+        <ion-icon *ngIf="filtro === 'banner'" name="checkmark"></ion-icon>
+        <ion-label>Banners</ion-label>
+      </ion-chip>
     </div>
 
     <div class="toolbar-row">
@@ -34,17 +49,23 @@
     </div>
 
     <div class="filter-row" *ngIf="pastas.length > 0">
-      <ion-chip [color]="pastaAtual === null ? 'primary' : undefined" (click)="selecionarPasta(null)">Todas as pastas</ion-chip>
+      <ion-chip [color]="pastaAtual === null ? 'primary' : undefined" [attr.aria-pressed]="pastaAtual === null" (click)="selecionarPasta(null)">Todas as pastas</ion-chip>
       <ion-chip
         *ngFor="let pasta of pastas"
         [color]="pastaAtual === pasta ? 'primary' : undefined"
+        [attr.aria-pressed]="pastaAtual === pasta"
         (click)="selecionarPasta(pasta)">
-        <ion-icon name="folder-outline"></ion-icon>
+        <ion-icon [name]="pastaAtual === pasta ? 'checkmark' : 'folder-outline'"></ion-icon>
         <ion-label>{{ pasta }}</ion-label>
       </ion-chip>
     </div>
 
     <div class="gallery-panel">
+      <div *ngIf="carregando" class="loading-state">
+        <ion-spinner name="crescent"></ion-spinner>
+        <p>Carregando galeria...</p>
+      </div>
+
       <div *ngIf="!carregando && posts.length === 0" class="empty-state">
         <ion-icon name="sparkles-outline"></ion-icon>
         <h4>Criar mídia</h4>
@@ -98,7 +119,7 @@
           <ng-template #imagem>
             <img class="preview" [src]="selecionado.image_url" [alt]="selecionado.titulo || selecionado.tipo" />
             <app-acoes-arquivo [arquivo]="arquivoSelecionado"></app-acoes-arquivo>
-            <ion-button expand="block" (click)="montarVideo(selecionado)">
+            <ion-button *ngIf="selecionado.tipo !== 'banner'" expand="block" (click)="montarVideo(selecionado)">
               <ion-icon slot="start" name="videocam-outline"></ion-icon>
               Montar vídeo
             </ion-button>

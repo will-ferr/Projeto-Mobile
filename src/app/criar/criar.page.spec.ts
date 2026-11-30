@@ -26,7 +26,7 @@ describe('CriarPage', () => {
     const { pagina, supabase } = criarPagina([PIXEL, PIXEL, PIXEL]);
     pagina.selecionarFormato('carrossel');
 
-    await pagina.avancar();
+    await pagina.gerarAgora();
 
     expect(supabase.criarPasta).toHaveBeenCalledOnceWith('u1', 'Café');
     expect(supabase.criarPost.calls.allArgs().map((a: any[]) => [a[0].pasta, a[0].grupo, a[0].ordem])).toEqual([
@@ -40,7 +40,7 @@ describe('CriarPage', () => {
     const { pagina, studio } = criarPagina([PIXEL]);
     pagina.foto = PIXEL;
 
-    await pagina.avancar();
+    await pagina.gerarAgora();
 
     expect(studio.gerarPreviewImagem.calls.mostRecent().args[1]).toBe(PIXEL);
   });
@@ -60,7 +60,7 @@ describe('CriarPage', () => {
     pagina.config.preco = 'R$ 10';
     pagina.selecionarModelo('catalogo');
 
-    await pagina.avancar();
+    await pagina.gerarAgora();
 
     expect(studio.criarGeracao.calls.mostRecent().args[1].preco).toBeUndefined();
   });
@@ -68,7 +68,7 @@ describe('CriarPage', () => {
   it('mostra as imagens já cobradas mesmo se a galeria falhar', async () => {
     const { pagina } = criarPagina([PIXEL], { falharAoSalvar: true });
 
-    await pagina.avancar();
+    await pagina.gerarAgora();
 
     expect(pagina.fase).toBe('concluido');
     expect(pagina.resultados.length).toBe(1);

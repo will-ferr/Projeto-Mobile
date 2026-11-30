@@ -43,6 +43,27 @@
   padding: 20px;
 }
 
+.aviso-anterior {
+  display: block;
+  background: rgba(var(--ion-color-warning-rgb), 0.12);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+
+  p {
+    margin: 0;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  ion-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+}
+
 .upload-zone {
   display: flex;
   flex-direction: column;
@@ -130,8 +151,12 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   margin: 12px 0 20px;
+
+  ion-button {
+    min-height: 44px;
+  }
 }
 
 .form-list {
@@ -142,6 +167,18 @@
     --background: transparent;
     --padding-start: 0;
   }
+}
+
+.item-erro {
+  --background: rgba(var(--ion-color-danger-rgb), 0.08);
+  --border-color: var(--ion-color-danger);
+  border-radius: 8px;
+}
+
+.field-error {
+  display: block;
+  font-size: 12px;
+  margin: -8px 0 12px;
 }
 
 .credit-note {
@@ -222,5 +259,11 @@ h3 {
 .step-actions {
   display: flex;
   justify-content: space-between;
+  gap: 10px;
   margin-top: 20px;
+
+  ion-button {
+    flex: 1;
+    margin: 0;
+  }
 }

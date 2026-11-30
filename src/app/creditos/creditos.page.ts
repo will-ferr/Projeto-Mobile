@@ -74,7 +74,9 @@ export class CreditosPage implements OnInit {
   async assinar(plano: Plano): Promise<void> {
     const alert = await this.alertCtrl.create({
       header: `Assinar ${plano.nome}`,
-      message: `Confirmar assinatura do plano ${plano.nome} por R$ ${plano.precoAtual.toFixed(2)}/mês?`,
+      message:
+        `Assinatura do plano ${plano.nome} por R$ ${plano.precoAtual.toFixed(2)}/mês. ` +
+        'Seus créditos de imagem e vídeo serão substituídos agora pelos deste plano — créditos não usados do plano atual não acumulam.',
       buttons: [
         { text: 'Cancelar', role: 'cancel' },
         { text: 'Confirmar', handler: () => this.confirmarAssinatura(plano) }

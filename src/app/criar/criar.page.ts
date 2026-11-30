@@ -42,6 +42,9 @@ function configInicial(): StudioConfig {
 })
 export class CriarPage {
   etapa = 1;
+  /** Passo do formulário dentro da etapa 1: 1 Foto, 2 Formato/Modelo, 3 Produto, 4 Ajustes. */
+  passo = 1;
+  readonly totalPassos = 4;
   config = configInicial();
   /** Foto do produto já reduzida (data URI). Só é enviada à IA, não é salva. */
   foto: string | null = null;
@@ -51,6 +54,10 @@ export class CriarPage {
   imagensGeradas: string[] = [];
   aviso: string | null = null;
   mensagemErro: string | null = null;
+  /** Campo "Nome do produto" sem preenchimento ao tentar avançar. */
+  erroNome = false;
+  /** Mostrado no topo do formulário ao voltar de uma geração que falhou, para o usuário lembrar o motivo. */
+  avisoAnterior: string | null = null;
 
   readonly modelos = MODELOS;
   readonly proporcoes = PROPORCOES;
@@ -79,6 +86,11 @@ export class CriarPage {
 
   get creditosNecessarios(): number {
     return quantidadeImagens(this.config);
+  }
+
+  /** Centraliza a regra: preço não se aplica ao modo atacado. */
+  get mostrarPreco(): boolean {
+    return this.config.modo !== 'atacado';
   }
 
   async onArquivoSelecionado(event: Event): Promise<void> {
@@ -113,11 +125,38 @@ export class CriarPage {
     }
   }
 
-  async avancar(): Promise<void> {
-    if (!this.config.nomeProduto?.trim()) {
+  async avancarPasso(): Promise<void> {
+    if (this.passo === 3 && !this.config.nomeProduto?.trim()) {
+      this.erroNome = true;
       await this.mostrarToast('Informe o nome do produto.');
       return;
     }
+    this.erroNome = false;
+    if (this.passo < this.totalPassos) {
+      this.passo++;
+    }
+  }
+
+  voltarPasso(): void {
+    if (this.passo > 1) {
+      this.passo--;
+    }
+  }
+
+  /** Limpa o aviso de campo obrigatório assim que o usuário digita. */
+  aoDigitarNome(): void {
+    if (this.erroNome) {
+      this.erroNome = false;
+    }
+  }
+
+  async gerarAgora(): Promise<void> {
+    if (!this.config.nomeProduto?.trim()) {
+      this.passo = 3;
+      this.erroNome = true;
+      return;
+    }
+    this.avisoAnterior = null;
     this.etapa = 2;
     await this.gerar();
   }
@@ -128,7 +167,7 @@ export class CriarPage {
     return {
       ...config,
       nomeProduto: config.nomeProduto?.trim(),
-      ...(preco?.trim() && config.modo !== 'atacado' ? { preco: preco.trim() } : {}),
+      ...(preco?.trim() && this.mostrarPreco ? { preco: preco.trim() } : {}),
       ...(topicos?.trim() ? { topicos: topicos.trim() } : {}),
       ...(config.tipo !== 'banner' ? { slides } : {}),
       ...(config.tipo === 'carrossel' ? { estiloCarrossel } : {})
@@ -138,15 +177,31 @@ export class CriarPage {
   private async gerar(): Promise<void> {
     this.fase = 'gerando-imagem';
     this.mensagemErro = null;
-    const loading = await this.loadingCtrl.create({ message: 'Gerando imagem com IA...' });
+    const loading = await this.loadingCtrl.create({
+      message: 'Gerando imagem com IA... Pode levar até 1 minuto.'
+    });
     await loading.present();
+
+    // A IA pode demorar bem mais que o normal; o usuário precisa saber que o app não travou.
+    let emMultiplasImagens = false;
+    const avisosDeDemora = [
+      setTimeout(() => {
+        if (!emMultiplasImagens) loading.message = 'Ainda gerando... modelos de imagem podem demorar um pouco mais em horários de pico.';
+      }, 20000),
+      setTimeout(() => {
+        if (!emMultiplasImagens) loading.message = 'Quase lá, a IA está finalizando sua imagem...';
+      }, 45000)
+    ];
 
     try {
       const config = this.montarConfig();
       const geracaoId = await this.studio.criarGeracao(config.tipo, config);
 
       const resultado = await this.studio.gerarPreviewImagem(geracaoId, this.foto, (atual, total) => {
-        if (total > 1) loading.message = `Gerando imagem ${atual} de ${total}...`;
+        if (total > 1) {
+          emMultiplasImagens = true;
+          loading.message = `Gerando imagem ${atual} de ${total}...`;
+        }
       });
       if ('error' in resultado) {
         throw new Error(resultado.error);
@@ -175,6 +230,7 @@ export class CriarPage {
       this.fase = 'erro';
       this.etapa = 3;
     } finally {
+      avisosDeDemora.forEach(clearTimeout);
       await loading.dismiss();
     }
   }
@@ -202,13 +258,18 @@ export class CriarPage {
 
   /** Volta ao formulário mantendo as escolhas, para ajustar e gerar de novo. */
   tentarNovamente(): void {
+    this.avisoAnterior = this.mensagemErro;
     this.etapa = 1;
+    this.passo = 1;
   }
 
   recomecar(): void {
     this.etapa = 1;
+    this.passo = 1;
     this.config = configInicial();
     this.foto = null;
+    this.erroNome = false;
+    this.avisoAnterior = null;
     this.fase = 'gerando-imagem';
     this.resultados = [];
     this.imagensGeradas = [];
