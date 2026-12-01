@@ -52,8 +52,9 @@ export function traduzirErroAuth(err: unknown): string {
 /**
  * Conexão com o projeto Firebase (app-login-5c7f3) — Auth + Firestore.
  * Desde 14/11/2026, quando o projeto Supabase de produção saiu do ar (DNS
- * parou de resolver), este é o backend real do app; o SupabaseService
- * virou uma fachada que lê/escreve neste Firestore.
+ * parou de resolver), este é o backend real do app; o BancoService
+ * (nome histórico: era o client do Supabase) virou uma fachada que
+ * lê/escreve neste Firestore.
  *
  * Sem Firebase Storage de propósito — passou a exigir o plano pago
  * (Blaze) também, então imagens geradas (tela Criar) são guardadas como

@@ -1,8 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
-import { SupabaseService } from '../services/supabase.service';
+import { BancoService } from '../services/banco.service';
 import { FirebaseService, traduzirErroAuth } from '../services/firebase.service';
 
 @Component({
@@ -12,17 +12,17 @@ import { FirebaseService, traduzirErroAuth } from '../services/firebase.service'
   standalone: false
 })
 export class LoginPage implements OnInit {
+  private fb = inject(FormBuilder);
+  private banco = inject(BancoService);
+  private firebase = inject(FirebaseService);
+  private router = inject(Router);
+  private loadingCtrl = inject(LoadingController);
+  private toastCtrl = inject(ToastController);
+
   modoCadastro = false;
   form: FormGroup;
 
-  constructor(
-    private fb: FormBuilder,
-    private supabase: SupabaseService,
-    private firebase: FirebaseService,
-    private router: Router,
-    private loadingCtrl: LoadingController,
-    private toastCtrl: ToastController
-  ) {
+  constructor() {
     this.form = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(6)]]
@@ -51,8 +51,8 @@ export class LoginPage implements OnInit {
 
     try {
       const { error } = this.modoCadastro
-        ? await this.supabase.signUp(email, password)
-        : await this.supabase.signIn(email, password);
+        ? await this.banco.signUp(email, password)
+        : await this.banco.signIn(email, password);
 
       if (error) {
         throw error;

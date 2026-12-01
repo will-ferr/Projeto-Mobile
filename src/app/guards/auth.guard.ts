@@ -1,15 +1,17 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { CanActivate, Router, UrlTree } from '@angular/router';
-import { SupabaseService } from '../services/supabase.service';
+import { BancoService } from '../services/banco.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthGuard implements CanActivate {
-  constructor(private supabase: SupabaseService, private router: Router) {}
+  private banco = inject(BancoService);
+  private router = inject(Router);
+
 
   async canActivate(): Promise<boolean | UrlTree> {
-    const session = await this.supabase.getSession();
+    const session = await this.banco.getSession();
     if (session) {
       return true;
     }

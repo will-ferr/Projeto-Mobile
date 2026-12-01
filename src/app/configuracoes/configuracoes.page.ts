@@ -1,8 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
-import { SupabaseService } from '../services/supabase.service';
+import { BancoService } from '../services/banco.service';
 import { TemaService } from '../services/tema.service';
 import { Profile } from '../models/models';
 
@@ -13,18 +13,18 @@ import { Profile } from '../models/models';
   standalone: false
 })
 export class ConfiguracoesPage implements OnInit {
+  private fb = inject(FormBuilder);
+  private banco = inject(BancoService);
+  tema = inject(TemaService);
+  private router = inject(Router);
+  private loadingCtrl = inject(LoadingController);
+  private toastCtrl = inject(ToastController);
+
   form: FormGroup;
   email = '';
   private perfilAtual: Profile | null = null;
 
-  constructor(
-    private fb: FormBuilder,
-    private supabase: SupabaseService,
-    public tema: TemaService,
-    private router: Router,
-    private loadingCtrl: LoadingController,
-    private toastCtrl: ToastController
-  ) {
+  constructor() {
     this.form = this.fb.group({
       nome_completo: ['', Validators.required],
       telefone: ['']
@@ -36,12 +36,12 @@ export class ConfiguracoesPage implements OnInit {
   }
 
   async carregarPerfil(): Promise<void> {
-    const user = await this.supabase.getCurrentUser();
+    const user = await this.banco.getCurrentUser();
     if (!user) {
       return;
     }
     this.email = user.email ?? '';
-    this.perfilAtual = await this.supabase.getProfile(user.id);
+    this.perfilAtual = await this.banco.getProfile(user.id);
     this.form.patchValue({
       nome_completo: this.perfilAtual?.nome_completo ?? '',
       telefone: this.perfilAtual?.telefone ?? ''
@@ -56,11 +56,11 @@ export class ConfiguracoesPage implements OnInit {
     const loading = await this.loadingCtrl.create({ message: 'Salvando alterações...' });
     await loading.present();
     try {
-      const user = await this.supabase.getCurrentUser();
+      const user = await this.banco.getCurrentUser();
       if (!user) {
         return;
       }
-      await this.supabase.upsertProfile({
+      await this.banco.upsertProfile({
         id: user.id,
         nome_completo: this.form.value.nome_completo,
         telefone: this.form.value.telefone,
@@ -83,7 +83,7 @@ export class ConfiguracoesPage implements OnInit {
   }
 
   async sair(): Promise<void> {
-    await this.supabase.signOut();
+    await this.banco.signOut();
     this.router.navigateByUrl('/login', { replaceUrl: true });
   }
 }

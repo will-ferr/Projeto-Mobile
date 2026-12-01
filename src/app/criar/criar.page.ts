@@ -1,8 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
 import { StudioService } from '../services/studio.service';
-import { SupabaseService } from '../services/supabase.service';
+import { BancoService } from '../services/banco.service';
 import { TemaService } from '../services/tema.service';
 import { StudioConfig, TipoMidia } from '../models/models';
 import { dataUriParaArquivo, nomeArquivo, redimensionarImagem } from '../studio/imagem';
@@ -41,6 +41,13 @@ function configInicial(): StudioConfig {
   standalone: false
 })
 export class CriarPage {
+  private studio = inject(StudioService);
+  private banco = inject(BancoService);
+  tema = inject(TemaService);
+  private router = inject(Router);
+  private toastCtrl = inject(ToastController);
+  private loadingCtrl = inject(LoadingController);
+
   etapa = 1;
   /** Passo do formulário dentro da etapa 1: 1 Foto, 2 Formato/Modelo, 3 Produto, 4 Ajustes. */
   passo = 1;
@@ -70,15 +77,6 @@ export class CriarPage {
     { valor: 'carrossel', nome: 'Carrossel', icone: 'copy-outline' },
     { valor: 'video', nome: 'Vídeo', icone: 'videocam-outline' }
   ];
-
-  constructor(
-    private studio: StudioService,
-    private supabase: SupabaseService,
-    public tema: TemaService,
-    private router: Router,
-    private toastCtrl: ToastController,
-    private loadingCtrl: LoadingController
-  ) {}
 
   get opcoesDeQuantidade(): string[] {
     return this.config.tipo === 'video' ? ['2', '3', '5'] : ['3', '5', '8', '10'];
@@ -237,14 +235,14 @@ export class CriarPage {
 
   /** Cada imagem vira um post, na pasta do produto. */
   private async salvarNaGaleria(grupo: string, config: StudioConfig, urls: string[]): Promise<void> {
-    const user = await this.supabase.getCurrentUser();
+    const user = await this.banco.getCurrentUser();
     if (!user) {
       return;
     }
     const pasta = config.nomeProduto!;
-    await this.supabase.criarPasta(user.id, pasta);
+    await this.banco.criarPasta(user.id, pasta);
     for (const [i, url] of urls.entries()) {
-      await this.supabase.criarPost({
+      await this.banco.criarPost({
         id_usuario: user.id,
         image_url: url,
         tipo: config.tipo,

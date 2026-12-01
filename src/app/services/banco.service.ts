@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {
   addDoc,
   arrayUnion,
@@ -31,17 +31,21 @@ import {
 import { AppUser, FirebaseService } from './firebase.service';
 
 /**
- * Apesar do nome (histórico — era o client do Supabase), este service hoje
- * lê/escreve do Firestore, via FirebaseService. O Supabase de produção saiu
- * do ar em 14/11/2026 (o projeto parou de resolver no DNS) e o app foi
- * migrado pra usar o Firebase como backend real. A API pública (métodos e
- * assinaturas) foi mantida idêntica de propósito, pra nenhuma página
- * precisar mudar.
+ * Fachada de acesso a dados (perfis, créditos, posts, agendamentos, redes
+ * sociais) que lê/escreve do Firestore via FirebaseService.
+ *
+ * Nome antigo: SupabaseService — era o client do Supabase, o backend
+ * original do projeto. O Supabase de produção saiu do ar em 14/11/2026
+ * (o projeto parou de resolver no DNS) e o app foi migrado pra usar o
+ * Firebase como backend real; a API pública (métodos e assinaturas) foi
+ * mantida idêntica de propósito, pra nenhuma página precisar mudar.
  */
 @Injectable({
   providedIn: 'root'
 })
-export class SupabaseService {
+export class BancoService {
+  private firebase = inject(FirebaseService);
+
   readonly planos: Plano[] = [
     {
       id: 'basic',
@@ -71,8 +75,6 @@ export class SupabaseService {
     pro: { imagens: 1000, videos: 30 },
     pro_max: { imagens: 4000, videos: 120 }
   };
-
-  constructor(private firebase: FirebaseService) {}
 
   // ---------- Autenticação ----------
 

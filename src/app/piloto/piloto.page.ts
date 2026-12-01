@@ -1,6 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { AlertController, ToastController } from '@ionic/angular';
-import { SupabaseService } from '../services/supabase.service';
+import { BancoService } from '../services/banco.service';
 import { TemaService } from '../services/tema.service';
 import { Agendamento, RedeConectada, RedeSocial } from '../models/models';
 
@@ -18,6 +18,11 @@ interface RedeSocialConfig {
   standalone: false
 })
 export class PilotoPage implements OnInit {
+  private banco = inject(BancoService);
+  tema = inject(TemaService);
+  private alertCtrl = inject(AlertController);
+  private toastCtrl = inject(ToastController);
+
   segmento: 'contas' | 'calendario' = 'contas';
   redesConectadas: RedeConectada[] = [];
   agendamentos: Agendamento[] = [];
@@ -31,13 +36,6 @@ export class PilotoPage implements OnInit {
     { rede: 'whatsapp', nome: 'WhatsApp', icone: 'logo-whatsapp', provedorLogin: 'Meta (Facebook / Instagram / WhatsApp)' }
   ];
 
-  constructor(
-    private supabase: SupabaseService,
-    public tema: TemaService,
-    private alertCtrl: AlertController,
-    private toastCtrl: ToastController
-  ) {}
-
   ngOnInit(): void {
     this.carregarDados();
   }
@@ -49,13 +47,13 @@ export class PilotoPage implements OnInit {
   async carregarDados(): Promise<void> {
     this.carregando = true;
     try {
-      const user = await this.supabase.getCurrentUser();
+      const user = await this.banco.getCurrentUser();
       if (!user) {
         return;
       }
       const [redes, agendamentos] = await Promise.all([
-        this.supabase.getRedesConectadas(user.id),
-        this.supabase.getAgendamentos(user.id)
+        this.banco.getRedesConectadas(user.id),
+        this.banco.getAgendamentos(user.id)
       ]);
       this.redesConectadas = redes;
       this.agendamentos = agendamentos;
@@ -101,12 +99,12 @@ export class PilotoPage implements OnInit {
             if (!data.rede_social || !data.data_agendamento) {
               return false;
             }
-            const user = await this.supabase.getCurrentUser();
+            const user = await this.banco.getCurrentUser();
             if (!user) {
               return false;
             }
             try {
-              await this.supabase.criarAgendamento({
+              await this.banco.criarAgendamento({
                 id_post: null,
                 id_usuario: user.id,
                 rede_social: data.rede_social,

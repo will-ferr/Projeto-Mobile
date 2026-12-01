@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { addDoc, collection, doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { StudioConfig, TipoMidia } from '../models/models';
 import { redimensionarImagem } from '../studio/imagem';
@@ -31,7 +31,8 @@ type GerarPreviewResultado = { urls: string[]; aviso: string | null } | { error:
   providedIn: 'root'
 })
 export class StudioService {
-  constructor(private firebase: FirebaseService) {}
+  private firebase = inject(FirebaseService);
+
 
   async criarGeracao(tipo: TipoMidia, config: StudioConfig): Promise<string> {
     const user = await this.firebase.getCurrentUser();

@@ -1,6 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { AlertController, LoadingController, ToastController } from '@ionic/angular';
-import { SupabaseService } from '../services/supabase.service';
+import { BancoService } from '../services/banco.service';
 import { TemaService } from '../services/tema.service';
 import { Creditos, Plano, Profile } from '../models/models';
 
@@ -11,17 +11,15 @@ import { Creditos, Plano, Profile } from '../models/models';
   standalone: false
 })
 export class CreditosPage implements OnInit {
+  private banco = inject(BancoService);
+  tema = inject(TemaService);
+  private alertCtrl = inject(AlertController);
+  private loadingCtrl = inject(LoadingController);
+  private toastCtrl = inject(ToastController);
+
   perfil: Profile | null = null;
   creditos: Creditos | null = null;
   carregando = true;
-
-  constructor(
-    private supabase: SupabaseService,
-    public tema: TemaService,
-    private alertCtrl: AlertController,
-    private loadingCtrl: LoadingController,
-    private toastCtrl: ToastController
-  ) {}
 
   ngOnInit(): void {
     this.carregarDados();
@@ -32,7 +30,7 @@ export class CreditosPage implements OnInit {
   }
 
   get planos(): Plano[] {
-    return this.supabase.planos;
+    return this.banco.planos;
   }
 
   get progressoImagens(): number {
@@ -57,11 +55,11 @@ export class CreditosPage implements OnInit {
   async carregarDados(): Promise<void> {
     this.carregando = true;
     try {
-      const user = await this.supabase.getCurrentUser();
+      const user = await this.banco.getCurrentUser();
       if (!user) {
         return;
       }
-      const [perfil, creditos] = await Promise.all([this.supabase.getProfile(user.id), this.supabase.getCreditos(user.id)]);
+      const [perfil, creditos] = await Promise.all([this.banco.getProfile(user.id), this.banco.getCreditos(user.id)]);
       this.perfil = perfil;
       this.creditos = creditos;
     } catch (err) {
@@ -89,11 +87,11 @@ export class CreditosPage implements OnInit {
     const loading = await this.loadingCtrl.create({ message: 'Atualizando plano...' });
     await loading.present();
     try {
-      const user = await this.supabase.getCurrentUser();
+      const user = await this.banco.getCurrentUser();
       if (!user) {
         return;
       }
-      await this.supabase.assinarPlano(user.id, plano.id);
+      await this.banco.assinarPlano(user.id, plano.id);
       await this.carregarDados();
       const toast = await this.toastCtrl.create({ message: `Plano ${plano.nome} ativado!`, duration: 2500, color: 'success', position: 'top' });
       await toast.present();

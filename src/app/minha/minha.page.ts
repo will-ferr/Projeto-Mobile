@@ -1,9 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { AlertController, InfiniteScrollCustomEvent, ToastController } from '@ionic/angular';
 import { IonicSafeString } from '@ionic/core';
 import { Router } from '@angular/router';
 import { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
-import { SupabaseService } from '../services/supabase.service';
+import { BancoService } from '../services/banco.service';
 import { TemaService } from '../services/tema.service';
 import { Post, TipoPost } from '../models/models';
 import { dataUriParaArquivo, nomeArquivo } from '../studio/imagem';
@@ -19,6 +19,12 @@ const TAMANHO_PAGINA = 24;
   standalone: false
 })
 export class MinhaPage implements OnInit {
+  private banco = inject(BancoService);
+  tema = inject(TemaService);
+  private alertCtrl = inject(AlertController);
+  private toastCtrl = inject(ToastController);
+  private router = inject(Router);
+
   filtro: Filtro = 'todos';
   visualizacao: 'grade' | 'lista' = 'grade';
   posts: Post[] = [];
@@ -34,14 +40,6 @@ export class MinhaPage implements OnInit {
   private cursor: QueryDocumentSnapshot<DocumentData> | null = null;
   /** Descarta respostas antigas quando o filtro muda no meio de um carregamento. */
   private carga = 0;
-
-  constructor(
-    private supabase: SupabaseService,
-    public tema: TemaService,
-    private alertCtrl: AlertController,
-    private toastCtrl: ToastController,
-    private router: Router
-  ) {}
 
   ngOnInit(): void {
     this.recarregarDoInicio();
@@ -78,19 +76,19 @@ export class MinhaPage implements OnInit {
     this.cursor = null;
     this.temMais = false;
     try {
-      const user = await this.supabase.getCurrentUser();
+      const user = await this.banco.getCurrentUser();
       if (!user) {
         return;
       }
-      const pastas = await this.supabase.getPastas(user.id);
+      const pastas = await this.banco.getPastas(user.id);
       let posts: Post[];
       let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
       if (this.pastaAtual) {
         // Dentro de uma pasta vem tudo de uma vez, e o formato é filtrado aqui.
-        const daPasta = await this.supabase.getPostsDaPasta(user.id, this.pastaAtual);
+        const daPasta = await this.banco.getPostsDaPasta(user.id, this.pastaAtual);
         posts = daPasta.filter(p => !this.tipoAtual || p.tipo === this.tipoAtual);
       } else {
-        ({ posts, cursor } = await this.supabase.getPostsPagina(user.id, this.tipoAtual, TAMANHO_PAGINA, null));
+        ({ posts, cursor } = await this.banco.getPostsPagina(user.id, this.tipoAtual, TAMANHO_PAGINA, null));
       }
       if (carga !== this.carga) {
         return;
@@ -114,11 +112,11 @@ export class MinhaPage implements OnInit {
       return;
     }
     try {
-      const user = await this.supabase.getCurrentUser();
+      const user = await this.banco.getCurrentUser();
       if (!user) {
         return;
       }
-      const pagina = await this.supabase.getPostsPagina(user.id, this.tipoAtual, TAMANHO_PAGINA, this.cursor);
+      const pagina = await this.banco.getPostsPagina(user.id, this.tipoAtual, TAMANHO_PAGINA, this.cursor);
       this.posts = [...this.posts, ...pagina.posts];
       this.cursor = pagina.cursor;
       this.temMais = pagina.posts.length === TAMANHO_PAGINA;
@@ -143,7 +141,7 @@ export class MinhaPage implements OnInit {
 
   async montarVideo(post: Post): Promise<void> {
     await this.executar('Não foi possível carregar as imagens do vídeo.', async userId => {
-      const grupo = post.grupo ? await this.supabase.getPostsDoGrupo(userId, post.grupo) : [post];
+      const grupo = post.grupo ? await this.banco.getPostsDoGrupo(userId, post.grupo) : [post];
       this.imagensDoVideo = grupo.map(p => p.image_url);
     });
   }
@@ -178,7 +176,7 @@ export class MinhaPage implements OnInit {
                   this.posts = [post, ...this.posts];
                 }
               },
-              () => this.supabase.moverPost(post.id, novaPasta)
+              () => this.banco.moverPost(post.id, novaPasta)
             );
           }
         }
@@ -211,7 +209,7 @@ export class MinhaPage implements OnInit {
                 posts.splice(Math.min(indice, posts.length), 0, post);
                 this.posts = posts;
               },
-              () => this.supabase.excluirPost(post.id)
+              () => this.banco.excluirPost(post.id)
             );
           }
         }
@@ -267,8 +265,8 @@ export class MinhaPage implements OnInit {
               return false;
             }
             this.executar('Não foi possível criar a pasta.', async userId => {
-              await this.supabase.criarPasta(userId, nome);
-              this.pastas = await this.supabase.getPastas(userId);
+              await this.banco.criarPasta(userId, nome);
+              this.pastas = await this.banco.getPastas(userId);
             });
             return true;
           }
@@ -281,7 +279,7 @@ export class MinhaPage implements OnInit {
   /** Roda uma ação do usuário logado e avisa na tela se ela falhar. */
   private async executar(mensagemErro: string, acao: (userId: string) => Promise<void>): Promise<void> {
     try {
-      const user = await this.supabase.getCurrentUser();
+      const user = await this.banco.getCurrentUser();
       if (user) {
         await acao(user.id);
       }
