@@ -44,3 +44,15 @@ ion-item {
 ion-toolbar {
   --background: var(--ion-toolbar-background);
 }
+
+/**
+ * Base compartilhada por todo estado "vazio" (sem itens ainda) do app —
+ * Início, Minha Galeria e Piloto repetiam o mesmo layout. Cada página só
+ * define o que realmente muda (ícone, cor, espaçamento) no seu próprio scss.
+ */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}

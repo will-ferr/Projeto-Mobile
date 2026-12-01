@@ -1,3 +1,7 @@
 <ion-app>
+  <div class="offline-banner" *ngIf="semConexao" role="status">
+    <ion-icon name="cloud-offline-outline"></ion-icon>
+    Sem conexão com a internet
+  </div>
   <ion-router-outlet></ion-router-outlet>
 </ion-app>

@@ -30,21 +30,24 @@
     <ion-card class="stat-card">
       <ion-card-content>
         <p class="stat-label">Posts criados no mês</p>
-        <h1 class="stat-value">{{ postsCriadosNoMes }}</h1>
+        <h1 class="stat-value" *ngIf="!carregando">{{ postsCriadosNoMes }}</h1>
+        <ion-skeleton-text *ngIf="carregando" animated class="stat-skeleton"></ion-skeleton-text>
       </ion-card-content>
     </ion-card>
 
     <ion-card class="stat-card">
       <ion-card-content>
         <p class="stat-label">Agendamentos programados</p>
-        <h1 class="stat-value">{{ agendamentosProgramados }}</h1>
+        <h1 class="stat-value" *ngIf="!carregando">{{ agendamentosProgramados }}</h1>
+        <ion-skeleton-text *ngIf="carregando" animated class="stat-skeleton"></ion-skeleton-text>
       </ion-card-content>
     </ion-card>
 
     <ion-card class="stat-card">
       <ion-card-content>
         <p class="stat-label">Créditos de imagem disponíveis</p>
-        <h1 class="stat-value">{{ creditosImagem }}</h1>
+        <h1 class="stat-value" *ngIf="!carregando">{{ creditosImagem }}</h1>
+        <ion-skeleton-text *ngIf="carregando" animated class="stat-skeleton"></ion-skeleton-text>
       </ion-card-content>
     </ion-card>
 
@@ -70,7 +73,7 @@
         </ion-list>
 
         <ion-list class="rede-list" lines="none">
-          <ion-item *ngFor="let item of redesSociais" button [detail]="false" (click)="conectarRede(item.rede)">
+          <ion-item *ngFor="let item of redesSociais" button [detail]="false" (click)="irParaAgendamentos()">
             <ion-icon slot="start" [name]="item.icone"></ion-icon>
             <ion-label>{{ redeEstaConectada(item.rede) ? item.nome : 'Conectar ' + item.nome }}</ion-label>
             <ion-icon slot="end" [name]="redeEstaConectada(item.rede) ? 'checkmark-circle' : 'add'"></ion-icon>

@@ -1,6 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { SupabaseService } from '../services/supabase.service';
+import { BancoService } from '../services/banco.service';
 import { TemaService } from '../services/tema.service';
 import { Agendamento, Post, RedeConectada, RedeSocial } from '../models/models';
 
@@ -17,6 +17,10 @@ interface RedeSocialItem {
   standalone: false
 })
 export class InicioPage implements OnInit {
+  private banco = inject(BancoService);
+  tema = inject(TemaService);
+  private router = inject(Router);
+
   nomeUsuario = '';
   postsCriadosNoMes = 0;
   agendamentosProgramados = 0;
@@ -34,8 +38,6 @@ export class InicioPage implements OnInit {
     { rede: 'whatsapp', nome: 'WhatsApp', icone: 'logo-whatsapp' }
   ];
 
-  constructor(private supabase: SupabaseService, public tema: TemaService, private router: Router) {}
-
   ngOnInit(): void {
     this.carregarDados();
   }
@@ -47,18 +49,18 @@ export class InicioPage implements OnInit {
   async carregarDados(): Promise<void> {
     this.carregando = true;
     try {
-      const user = await this.supabase.getCurrentUser();
+      const user = await this.banco.getCurrentUser();
       if (!user) {
         return;
       }
 
       const [perfil, creditos, postsNoMes, proximos, recentes, redes] = await Promise.all([
-        this.supabase.getProfile(user.id),
-        this.supabase.getCreditos(user.id),
-        this.supabase.getPostsCriadosNoMes(user.id),
-        this.supabase.getProximosAgendamentos(user.id),
-        this.supabase.getPosts(user.id, undefined, 4),
-        this.supabase.getRedesConectadas(user.id)
+        this.banco.getProfile(user.id),
+        this.banco.getCreditos(user.id),
+        this.banco.getPostsCriadosNoMes(user.id),
+        this.banco.getProximosAgendamentos(user.id),
+        this.banco.getPosts(user.id, undefined, 4),
+        this.banco.getRedesConectadas(user.id)
       ]);
       this.nomeUsuario = perfil?.nome_completo ?? user.email ?? '';
 
@@ -81,15 +83,6 @@ export class InicioPage implements OnInit {
 
   redeEstaConectada(rede: RedeSocial): boolean {
     return this.redesConectadas.some(r => r.rede === rede && r.conectado);
-  }
-
-  async conectarRede(rede: RedeSocial): Promise<void> {
-    const user = await this.supabase.getCurrentUser();
-    if (!user) {
-      return;
-    }
-    await this.supabase.conectarRede(user.id, rede);
-    await this.carregarDados();
   }
 
   irParaCriar(): void {
