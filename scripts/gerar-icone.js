@@ -1,11 +1,56 @@
-// Gera o ícone do app: quadrado azul #3b82f6 com um "i" minimalista
-// (traço arredondado + ponto), em PNG puro, sem dependências externas (só zlib do Node).
+// Gera o ícone do app: "I" geométrico facetado em azul sobre fundo preto
+// (inspirado num logo fornecido), em PNG puro, sem dependências externas (só zlib do Node).
 const zlib = require('zlib');
 const fs = require('fs');
 const path = require('path');
 
-const AZUL = [0x3b, 0x82, 0xf6];
-const BRANCO = [0xff, 0xff, 0xff];
+const PRETO = [0x0a, 0x0a, 0x0a];
+const AZUL_CLARO = [0x6c, 0xaa, 0xff];
+const AZUL_MEDIO = [0x3b, 0x82, 0xf6];
+const AZUL_ESCURO = [0x1e, 0x40, 0x96];
+const AZUL_MAIS_ESCURO = [0x11, 0x24, 0x5a];
+
+/** Ray casting: true se (x,y) está dentro do polígono (lista de [x,y] em frações 0..1 de `tamanho`). */
+function dentroPoligono(x, y, pontos) {
+  let dentro = false;
+  for (let i = 0, j = pontos.length - 1; i < pontos.length; j = i++) {
+    const [xi, yi] = pontos[i];
+    const [xj, yj] = pontos[j];
+    const intersecta = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi;
+    if (intersecta) dentro = !dentro;
+  }
+  return dentro;
+}
+
+/** Gradiente diagonal (claro no canto superior-esquerdo) dentro da caixa do próprio polígono, para dar aspecto de faceta. */
+function corDoFacet(x, y, pontos, corA, corB) {
+  const xs = pontos.map(p => p[0]);
+  const ys = pontos.map(p => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const tx = (x - minX) / (maxX - minX || 1);
+  const ty = (y - minY) / (maxY - minY || 1);
+  const t = Math.max(0, Math.min(1, (tx + ty) / 2));
+  return [
+    Math.round(corA[0] + (corB[0] - corA[0]) * t),
+    Math.round(corA[1] + (corB[1] - corA[1]) * t),
+    Math.round(corA[2] + (corB[2] - corA[2]) * t)
+  ];
+}
+
+/** As facetas do "I", em frações do tamanho do ícone (0..1). Desenhadas nesta ordem. */
+function facetasDoI() {
+  return [
+    // Barra de cima: retângulo principal + triângulo recortado na ponta (faceta de sombra).
+    { pontos: [[0.32, 0.21], [0.59, 0.21], [0.59, 0.33], [0.32, 0.33]], corA: AZUL_CLARO, corB: AZUL_MEDIO },
+    { pontos: [[0.59, 0.21], [0.68, 0.21], [0.59, 0.33]], corA: AZUL_MEDIO, corB: AZUL_ESCURO },
+    // Haste vertical, alinhada com a quina da barra de cima.
+    { pontos: [[0.44, 0.33], [0.59, 0.33], [0.59, 0.67], [0.44, 0.67]], corA: AZUL_MEDIO, corB: AZUL_ESCURO },
+    // Barra de baixo: retângulo principal + triângulo recortado na ponta oposta (simetria rotacional).
+    { pontos: [[0.41, 0.67], [0.68, 0.67], [0.68, 0.79], [0.41, 0.79]], corA: AZUL_ESCURO, corB: AZUL_MAIS_ESCURO },
+    { pontos: [[0.32, 0.79], [0.41, 0.79], [0.41, 0.67]], corA: AZUL_MAIS_ESCURO, corB: AZUL_ESCURO }
+  ];
+}
 
 function crc32(buf) {
   let c;
@@ -33,63 +78,29 @@ function chunk(tipo, dados) {
   return Buffer.concat([len, corpo, crc]);
 }
 
-/** Desenha um quadrado arredondado azul com um "i" branco minimalista (traço + ponto), devolve um Buffer PNG. */
+/** Desenha o "I" geométrico facetado sobre fundo preto, devolve um Buffer PNG. */
 function gerarPng(tamanho) {
-  const raio = Math.round(tamanho * 0.18); // cantos arredondados, estilo ícone de app
   const pixels = Buffer.alloc(tamanho * tamanho * 4);
-
-  const dentroDoCantoArredondado = (x, y) => {
-    const cx = x < raio ? raio : x >= tamanho - raio ? tamanho - 1 - raio : -1;
-    const cy = y < raio ? raio : y >= tamanho - raio ? tamanho - 1 - raio : -1;
-    if (cx === -1 || cy === -1) return true;
-    const dx = x - cx;
-    const dy = y - cy;
-    return dx * dx + dy * dy <= raio * raio;
-  };
-
-  // Geometria do "i": traço vertical com pontas arredondadas (cápsula) + ponto, bem espaçados.
-  const meio = tamanho / 2;
-  const espessura = Math.max(4, Math.round(tamanho * 0.16));
-  const raioTraco = espessura / 2;
-  const tracoTopo = Math.round(tamanho * 0.46);
-  const tracoBase = Math.round(tamanho * 0.78);
-  const centroTopoCapsula = tracoTopo + raioTraco;
-  const centroBaseCapsula = tracoBase - raioTraco;
-  const vaoAtePonto = Math.round(tamanho * 0.045);
-  const raioPonto = raioTraco;
-  const centroPontoY = tracoTopo - vaoAtePonto - raioPonto;
-
-  const dentroDoTraco = (x, y) => {
-    let cy = y;
-    if (y < centroTopoCapsula) cy = centroTopoCapsula;
-    else if (y > centroBaseCapsula) cy = centroBaseCapsula;
-    const dx = x - meio;
-    const dy = y - cy;
-    return dx * dx + dy * dy <= raioTraco * raioTraco;
-  };
-
-  const dentroDoPonto = (x, y) => {
-    const dx = x - meio;
-    const dy = y - centroPontoY;
-    return dx * dx + dy * dy <= raioPonto * raioPonto;
-  };
+  const facetas = facetasDoI();
 
   for (let y = 0; y < tamanho; y++) {
     for (let x = 0; x < tamanho; x++) {
       const i = (y * tamanho + x) * 4;
-      let cor = AZUL;
-      let alfa = 255;
+      const xf = x / tamanho;
+      const yf = y / tamanho;
 
-      if (!dentroDoCantoArredondado(x, y)) {
-        alfa = 0; // fora do ícone (transparente) -- fica fora do "cartão" arredondado
-      } else if (dentroDoTraco(x, y) || dentroDoPonto(x, y)) {
-        cor = BRANCO;
+      let cor = PRETO;
+      for (const faceta of facetas) {
+        if (dentroPoligono(xf, yf, faceta.pontos)) {
+          cor = corDoFacet(xf, yf, faceta.pontos, faceta.corA, faceta.corB);
+          break;
+        }
       }
 
       pixels[i] = cor[0];
       pixels[i + 1] = cor[1];
       pixels[i + 2] = cor[2];
-      pixels[i + 3] = alfa;
+      pixels[i + 3] = 255; // fundo opaco (sem cantos arredondados, igual à referência)
     }
   }
 
