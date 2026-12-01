@@ -1,5 +1,5 @@
-// Gera um ícone placeholder simples (quadrado azul #3b82f6 com "I" branco)
-// em PNG puro, sem dependências externas (só zlib do Node).
+// Gera o ícone do app: quadrado azul #3b82f6 com um "i" minimalista
+// (traço arredondado + ponto), em PNG puro, sem dependências externas (só zlib do Node).
 const zlib = require('zlib');
 const fs = require('fs');
 const path = require('path');
@@ -33,7 +33,7 @@ function chunk(tipo, dados) {
   return Buffer.concat([len, corpo, crc]);
 }
 
-/** Desenha um quadrado arredondado azul com um "I" branco (barra + serifas), devolve um Buffer PNG. */
+/** Desenha um quadrado arredondado azul com um "i" branco minimalista (traço + ponto), devolve um Buffer PNG. */
 function gerarPng(tamanho) {
   const raio = Math.round(tamanho * 0.18); // cantos arredondados, estilo ícone de app
   const pixels = Buffer.alloc(tamanho * tamanho * 4);
@@ -47,12 +47,32 @@ function gerarPng(tamanho) {
     return dx * dx + dy * dy <= raio * raio;
   };
 
-  // Geometria do "I": barra vertical central + serifas (barras horizontais) em cima/embaixo.
-  const barraLargura = Math.max(2, Math.round(tamanho * 0.1));
-  const serifaLargura = Math.round(tamanho * 0.34);
-  const serifaAltura = Math.max(2, Math.round(tamanho * 0.09));
-  const margemVertical = Math.round(tamanho * 0.22);
+  // Geometria do "i": traço vertical com pontas arredondadas (cápsula) + ponto, bem espaçados.
   const meio = tamanho / 2;
+  const espessura = Math.max(4, Math.round(tamanho * 0.16));
+  const raioTraco = espessura / 2;
+  const tracoTopo = Math.round(tamanho * 0.46);
+  const tracoBase = Math.round(tamanho * 0.78);
+  const centroTopoCapsula = tracoTopo + raioTraco;
+  const centroBaseCapsula = tracoBase - raioTraco;
+  const vaoAtePonto = Math.round(tamanho * 0.045);
+  const raioPonto = raioTraco;
+  const centroPontoY = tracoTopo - vaoAtePonto - raioPonto;
+
+  const dentroDoTraco = (x, y) => {
+    let cy = y;
+    if (y < centroTopoCapsula) cy = centroTopoCapsula;
+    else if (y > centroBaseCapsula) cy = centroBaseCapsula;
+    const dx = x - meio;
+    const dy = y - cy;
+    return dx * dx + dy * dy <= raioTraco * raioTraco;
+  };
+
+  const dentroDoPonto = (x, y) => {
+    const dx = x - meio;
+    const dy = y - centroPontoY;
+    return dx * dx + dy * dy <= raioPonto * raioPonto;
+  };
 
   for (let y = 0; y < tamanho; y++) {
     for (let x = 0; x < tamanho; x++) {
@@ -62,13 +82,8 @@ function gerarPng(tamanho) {
 
       if (!dentroDoCantoArredondado(x, y)) {
         alfa = 0; // fora do ícone (transparente) -- fica fora do "cartão" arredondado
-      } else {
-        const naBarra = Math.abs(x - meio) <= barraLargura / 2 && y >= margemVertical && y <= tamanho - margemVertical;
-        const naSerifaTopo = Math.abs(x - meio) <= serifaLargura / 2 && y >= margemVertical && y <= margemVertical + serifaAltura;
-        const naSerifaBase = Math.abs(x - meio) <= serifaLargura / 2 && y <= tamanho - margemVertical && y >= tamanho - margemVertical - serifaAltura;
-        if (naBarra || naSerifaTopo || naSerifaBase) {
-          cor = BRANCO;
-        }
+      } else if (dentroDoTraco(x, y) || dentroDoPonto(x, y)) {
+        cor = BRANCO;
       }
 
       pixels[i] = cor[0];
