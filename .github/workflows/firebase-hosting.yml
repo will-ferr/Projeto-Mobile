@@ -18,6 +18,12 @@ jobs:
 
       - run: npm ci
 
+      # Portão de qualidade: se lint ou teste falhar, não builda nem publica.
+      - run: npm run lint
+
+      - run: npm test -- --watch=false --browsers=ChromeHeadlessCI
+
       - run: npm run build -- --configuration production
 
-      - run: npx firebase-tools deploy --only hosting --project app-login-5c7f3 --token "${{ secrets.FIREBASE_TOKEN }}"
+      # hosting (o app) + firestore (regras e índices): um só deploy, uma só autenticação.
+      - run: npx firebase-tools deploy --only hosting,firestore --project app-login-5c7f3 --token "${{ secrets.FIREBASE_TOKEN }}"
