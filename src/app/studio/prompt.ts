@@ -34,17 +34,20 @@ export function montarPrompt(cfg: StudioConfig, posicao?: Posicao, temFoto = fal
     `Cenário: ${cfg.cenario || 'Estúdio clean'}.`,
     `Iluminação: ${cfg.luz || 'Suave'}.`,
     cfg.modo !== 'atacado' && cfg.preco
-      ? `Destaque o preço ${cfg.preco} em tipografia moderna.`
+      ? `Destaque o preço com o texto exato "${cfg.preco}" em tipografia moderna.`
       : 'Sem exibir preço.',
-    cfg.selo && cfg.selo !== 'Sem Selo' ? `Inclua um selo: ${cfg.selo}.` : '',
-    cfg.topicos ? `Diferenciais a comunicar: ${cfg.topicos}.` : '',
+    cfg.selo && cfg.selo !== 'Sem Selo' ? `Inclua um selo com o texto exato "${cfg.selo}".` : '',
+    cfg.topicos ? `Diferenciais a comunicar, como texto na peça: "${cfg.topicos}".` : '',
     cfg.tipo === 'carrossel' && posicao
       ? `Slide ${posicao.index} de ${posicao.total} de um carrossel, estilo ${cfg.estiloCarrossel || 'Minimalista'}, identidade visual consistente entre os slides.`
       : '',
     cfg.tipo === 'video' && posicao
       ? `Cena ${posicao.index} de ${posicao.total} de um vídeo curto: ${CENAS_VIDEO[(posicao.index - 1) % CENAS_VIDEO.length]}.`
       : '',
-    'Alta definição, composição limpa.'
+    'Alta definição, composição limpa.',
+    // Modelos de imagem tendem a renderizar texto em inglês por padrão, mesmo com o resto
+    // do prompt em português — essa instrução explícita é o que de fato corrige isso.
+    'Todo texto, palavra, número ou letra escrita na imagem deve estar em português do Brasil, com acentuação e ortografia corretas; nunca traduza, substitua ou escreva em inglês qualquer texto solicitado acima.'
   ];
   return partes.filter(Boolean).join(' ');
 }
